@@ -1,0 +1,143 @@
+using System.Diagnostics;
+
+namespace GameTouchLayer;
+
+/// <summary>Tray icon + logic that shows the overlay only while the game is in the foreground.</summary>
+sealed class TrayContext : ApplicationContext
+{
+    // Process names (no .exe) that get the touch bridge. Loaded from / saved to
+    // %AppData%\GameTouchLayer\settings.json and editable via the tray menu's Settings item.
+    readonly AppSettings _settings = AppSettings.Load();
+    bool _settingsOpen;
+    string _activeProcess = ""; // last configured game seen in the foreground (for the debug badge)
+    IntPtr _gameWindow;          // that game's window (for the "monitor the game is on" option)
+
+    readonly NotifyIcon _tray;
+    readonly Overlay _overlay = new();
+    readonly DebugBadge _badge = new();
+    readonly System.Windows.Forms.Timer _poll = new() { Interval = 300 };
+    bool _enabled = true;
+
+    public TrayContext()
+    {
+        var toggle = new ToolStripMenuItem("Enabled") { Checked = true, CheckOnClick = true };
+        toggle.CheckedChanged += (_, _) => _enabled = toggle.Checked;
+        var settingsItem = new ToolStripMenuItem("Settings...");
+        settingsItem.Click += (_, _) => OpenSettings();
+        var exit = new ToolStripMenuItem("Exit");
+        exit.Click += (_, _) => ExitThread();
+
+        var menu = new ContextMenuStrip();
+        menu.Items.AddRange(new ToolStripItem[] { toggle, settingsItem, exit });
+
+        _tray = new NotifyIcon
+        {
+            Icon = SystemIcons.Application,
+            Text = "GameTouchLayer",
+            ContextMenuStrip = menu,
+            Visible = true
+        };
+
+        _poll.Tick += (_, _) => UpdateOverlay();
+        _overlay.ApplySettings(_settings);
+        _poll.Start();
+    }
+
+    void OpenSettings()
+    {
+        if (_settingsOpen) return;
+        _settingsOpen = true;
+        try
+        {
+            using var dlg = new SettingsForm(_settings);
+            if (dlg.ShowDialog() != DialogResult.OK) return;
+            dlg.ApplyTo(_settings);
+            _settings.Save();
+            _overlay.ApplySettings(_settings);
+        }
+        finally { _settingsOpen = false; }
+    }
+
+    void UpdateOverlay()
+    {
+        UpdateOverlayCore();
+        UpdateBadge();
+    }
+
+    // Debug badge: only while the overlay is up and the setting is on.
+    // Shows the app name plus the configured game currently being bridged.
+    void UpdateBadge()
+    {
+        bool want = _overlay.Visible && _settings.ShowAppName;
+        if (want)
+        {
+            string text = _activeProcess.Length > 0 ? $"GameTouchLayer: {_activeProcess}" : "GameTouchLayer";
+            _badge.ShowAtCorner(text, ResolveScreen().Bounds);
+        }
+        else if (_badge.Visible) _badge.Hide();
+    }
+
+    // Which monitor the overlay should cover, per the Monitor setting. Falls back to the primary.
+    Screen ResolveScreen()
+    {
+        string m = _settings.Monitor;
+        if (string.Equals(m, AppSettings.MonitorGame, StringComparison.OrdinalIgnoreCase))
+        {
+            if (_gameWindow != IntPtr.Zero) return Screen.FromHandle(_gameWindow);
+        }
+        else if (!string.IsNullOrWhiteSpace(m)
+                 && !string.Equals(m, AppSettings.MonitorPrimary, StringComparison.OrdinalIgnoreCase))
+        {
+            var match = Screen.AllScreens.FirstOrDefault(
+                s => string.Equals(s.DeviceName, m, StringComparison.OrdinalIgnoreCase));
+            if (match != null) return match;
+        }
+        return Screen.PrimaryScreen ?? Screen.AllScreens[0];
+    }
+
+    void UpdateOverlayCore()
+    {
+        bool want = _enabled && IsTargetForeground();
+        if (want && !_overlay.Visible)
+        {
+            _overlay.Bounds = ResolveScreen().Bounds;
+            _overlay.Show(); // WS_EX_NOACTIVATE: does not steal focus from the game
+        }
+        else if (want && _overlay.Visible && !_overlay.TouchActive)
+        {
+            // Follow the game window / settings if the target monitor changes while the overlay is up.
+            var b = ResolveScreen().Bounds;
+            if (_overlay.Bounds != b) _overlay.Bounds = b;
+        }
+        else if (!want && _overlay.Visible && !_overlay.TouchActive)
+        {
+            _overlay.Hide();
+        }
+    }
+
+    bool IsTargetForeground()
+    {
+        IntPtr h = NativeMethods.GetForegroundWindow();
+        if (h == IntPtr.Zero) return false;
+        NativeMethods.GetWindowThreadProcessId(h, out uint pid);
+        try
+        {
+            using var p = Process.GetProcessById((int)pid);
+            string name = p.ProcessName;
+            bool match = _settings.Processes.Contains(name, StringComparer.OrdinalIgnoreCase);
+            if (match) { _activeProcess = name; _gameWindow = h; }
+            return match;
+        }
+        catch { return false; }
+    }
+
+    protected override void ExitThreadCore()
+    {
+        _poll.Stop();
+        _tray.Visible = false;
+        _tray.Dispose();
+        _badge.Dispose();
+        _overlay.Dispose();
+        base.ExitThreadCore();
+    }
+}

@@ -6,8 +6,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>TouchBridge</AssemblyName>
-    <RootNamespace>TouchBridge</RootNamespace>
+    <AssemblyName>GameTouchLayer</AssemblyName>
+    <RootNamespace>GameTouchLayer</RootNamespace>
   </PropertyGroup>
 
 </Project>
