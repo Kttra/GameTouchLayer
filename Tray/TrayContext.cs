@@ -27,7 +27,12 @@ sealed class TrayContext : ApplicationContext
         var exit = new ToolStripMenuItem("Exit");
         exit.Click += (_, _) => ExitThread();
 
-        var menu = new ContextMenuStrip();
+        var menu = new ContextMenuStrip
+        {
+            Renderer = new DarkMenuRenderer(),
+            BackColor = Color.FromArgb(32, 32, 32),
+            ForeColor = Color.White
+        };
         menu.Items.AddRange(new ToolStripItem[] { toggle, settingsItem, exit });
 
         _tray = new NotifyIcon
@@ -68,11 +73,11 @@ sealed class TrayContext : ApplicationContext
     // Shows the app name plus the configured game currently being bridged.
     void UpdateBadge()
     {
-        bool want = _overlay.Visible && _settings.ShowAppName;
+        bool want = _overlay.Visible && _settings.AppNamePosition != BadgePosition.None;
         if (want)
         {
             string text = _activeProcess.Length > 0 ? $"GameTouchLayer: {_activeProcess}" : "GameTouchLayer";
-            _badge.ShowAtCorner(text, ResolveScreen().Bounds);
+            _badge.ShowAtCorner(text, ResolveScreen().Bounds, _settings.AppNamePosition);
         }
         else if (_badge.Visible) _badge.Hide();
     }

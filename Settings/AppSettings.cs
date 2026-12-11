@@ -9,12 +9,6 @@ sealed class AppSettings
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "GameTouchLayer", "settings.json");
 
-    // Settings location from before the project was renamed from TouchBridge; used as a read-only
-    // fallback so existing settings carry over (the next save goes to the new location).
-    static readonly string LegacyFilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "TouchBridge", "settings.json");
-
     static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     /// <summary>Process names (no .exe) that should get the touch bridge.</summary>
@@ -23,8 +17,8 @@ sealed class AppSettings
     /// <summary>Overlay opacity, 0-100 (%). 0 = invisible (the overlay still receives touch).</summary>
     public double OverlayOpacityPercent { get; set; } = 0;
 
-    /// <summary>Debug aid: show the app name (and active game) in a corner label while the overlay is active.</summary>
-    public bool ShowAppName { get; set; } = false;
+    /// <summary>Debug aid: where to show the app name (and active game) label while the overlay is active.</summary>
+    public BadgePosition AppNamePosition { get; set; } = BadgePosition.None;
 
     public const string MonitorPrimary = "primary";
     public const string MonitorGame = "game";
@@ -57,9 +51,7 @@ sealed class AppSettings
     {
         try
         {
-            string? path = File.Exists(FilePath) ? FilePath
-                         : File.Exists(LegacyFilePath) ? LegacyFilePath
-                         : null;
+            string? path = File.Exists(FilePath) ? FilePath : null;
             if (path != null)
             {
                 var loaded = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path));

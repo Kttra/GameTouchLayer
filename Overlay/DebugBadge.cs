@@ -1,7 +1,7 @@
 namespace GameTouchLayer;
 
 /// <summary>
-/// Small click-through label shown at the bottom-right of the screen while the overlay is active.
+/// Small click-through label shown in a corner of the screen while the overlay is active.
 /// It is a separate window because the overlay itself is (nearly) transparent, which would
 /// make anything drawn inside it invisible. Debug aid only.
 /// </summary>
@@ -45,13 +45,17 @@ sealed class DebugBadge : Form
         }
     }
 
-    /// <summary>Shows (or updates) the badge with <paramref name="text"/> in the bottom-right corner.</summary>
-    public void ShowAtCorner(string text, Rectangle screen)
+    /// <summary>Shows (or updates) the badge with <paramref name="text"/> in the chosen corner of <paramref name="screen"/>.</summary>
+    public void ShowAtCorner(string text, Rectangle screen, BadgePosition position)
     {
         if (_label.Text != text) _label.Text = text;
         if (!Visible) Show();
 
-        var target = new Point(screen.Right - Width - EdgeMargin, screen.Bottom - Height - EdgeMargin);
+        bool right = position is BadgePosition.TopRight or BadgePosition.BottomRight;
+        bool bottom = position is BadgePosition.BottomLeft or BadgePosition.BottomRight;
+        var target = new Point(
+            right ? screen.Right - Width - EdgeMargin : screen.Left + EdgeMargin,
+            bottom ? screen.Bottom - Height - EdgeMargin : screen.Top + EdgeMargin);
         if (Location != target) Location = target;
     }
 }

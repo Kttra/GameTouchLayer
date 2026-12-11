@@ -25,12 +25,7 @@ sealed class SettingsForm : Form
         Increment = 1,
         Width = 70
     };
-    readonly CheckBox _showAppName = new()
-    {
-        Text = "Show app name and active game (bottom-right) while the overlay is active (debug)",
-        AutoSize = true,
-        MaximumSize = new Size(380, 0)
-    };
+    readonly ComboBox _appNamePosition = new() { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList };
     bool _refreshing;
     readonly ComboBox _monitor = new() { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList };
 
@@ -44,12 +39,14 @@ sealed class SettingsForm : Form
         MaximizeBox = MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
         TopMost = true; // opened from the tray; make sure it isn't hidden behind the game
-        ClientSize = new Size(400, 590);
+        ClientSize = new Size(400, 630);
         Padding = new Padding(12);
 
         foreach (var name in AppSettings.Clean(current.Processes)) _list.Items.Add(name);
         _opacity.Value = (decimal)AppSettings.ClampPercent(current.OverlayOpacityPercent);
-        _showAppName.Checked = current.ShowAppName;
+        // Order must match the BadgePosition enum values.
+        _appNamePosition.Items.AddRange(new object[] { "None", "Top left", "Top right", "Bottom left", "Bottom right" });
+        _appNamePosition.SelectedIndex = Math.Clamp((int)current.AppNamePosition, 0, _appNamePosition.Items.Count - 1);
         PopulateMonitors(current.Monitor);
 
         var add = new Button { Text = "Add", AutoSize = true };
@@ -114,15 +111,15 @@ sealed class SettingsForm : Form
             Text = "0 = invisible. The overlay is kept at a tiny minimum alpha so it can still receive touch.",
             AutoSize = true,
             MaximumSize = new Size(380, 0),
-            ForeColor = SystemColors.GrayText,
+            ForeColor = Color.Gray,
             Margin = new Padding(0, 2, 0, 0)
         };
 
-        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 12 };
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 13 };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        for (int i = 0; i < 10; i++) root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        for (int i = 0; i < 11; i++) root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         root.Controls.Add(new Label
         {
@@ -139,10 +136,15 @@ sealed class SettingsForm : Form
         root.Controls.Add(_running, 0, 6);
         root.Controls.Add(opacityRow, 0, 7);
         root.Controls.Add(opacityNote, 0, 8);
-        _showAppName.Margin = new Padding(0, 10, 0, 0);
         root.Controls.Add(new Label { Text = "Overlay monitor:", AutoSize = true, Margin = new Padding(0, 10, 0, 2) }, 0, 9);
         root.Controls.Add(_monitor, 0, 10);
-        root.Controls.Add(_showAppName, 0, 11);
+        root.Controls.Add(new Label
+        {
+            Text = "Show active app label:",
+            AutoSize = true,
+            Margin = new Padding(0, 10, 0, 2)
+        }, 0, 11);
+        root.Controls.Add(_appNamePosition, 0, 12);
 
         var outer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
         outer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -159,7 +161,7 @@ sealed class SettingsForm : Form
     {
         settings.Processes = AppSettings.Clean(_list.Items.Cast<string>());
         settings.OverlayOpacityPercent = (double)_opacity.Value;
-        settings.ShowAppName = _showAppName.Checked;
+        settings.AppNamePosition = (BadgePosition)Math.Max(0, _appNamePosition.SelectedIndex);
         settings.Monitor = (_monitor.SelectedItem as MonitorChoice)?.Value ?? AppSettings.MonitorGame;
     }
 
