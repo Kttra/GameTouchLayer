@@ -11,17 +11,29 @@ sealed class AppSettings
 
     static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
-    /// <summary>Process names (no .exe) that should get the touch bridge.</summary>
-    public List<string> Processes { get; set; } = new() { "P5X" };
+    public const int DefaultDragThreshold = 24;
+    public const int MinDragThreshold = 4;
+    public const int MaxDragThreshold = 200;
 
-    /// <summary>Overlay opacity, 0-100 (%). 0 = invisible (the overlay still receives touch).</summary>
-    public double OverlayOpacityPercent { get; set; } = 0;
-
-    /// <summary>Debug aid: where to show the app name (and active game) label while the overlay is active.</summary>
-    public BadgePosition AppNamePosition { get; set; } = BadgePosition.None;
+    public const int DefaultRightClickHoldMs = 500;
+    public const int MinRightClickHoldMs = 200;
+    public const int MaxRightClickHoldMs = 2000;
 
     public const string MonitorPrimary = "primary";
     public const string MonitorGame = "game";
+
+    // ---- games ----
+
+    /// <summary>Process names (no .exe) that should get the touch bridge.</summary>
+    public List<string> Processes { get; set; } = new() { "P5X" };
+
+    /// <summary>
+    /// Games that use their own monitor / drag distance / gestures instead of the defaults below.
+    /// Keyed by process name (case-insensitive). Games not listed here use the defaults.
+    /// </summary>
+    public Dictionary<string, GameProfile> GameOverrides { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    // ---- defaults for every game (can be overridden per game) ----
 
     /// <summary>
     /// Which monitor the overlay covers: "primary", "game" (whichever monitor the game window is on),
@@ -29,7 +41,43 @@ sealed class AppSettings
     /// </summary>
     public string Monitor { get; set; } = MonitorGame;
 
+    /// <summary>Pixels the finger may move before a tap turns into a drag.</summary>
+    public int DragThresholdPixels { get; set; } = DefaultDragThreshold;
+
+    /// <summary>Press and hold without moving to send a right click. Off by default.</summary>
+    public bool RightClickGesture { get; set; } = false;
+
+    /// <summary>How long (ms) a finger must be held still for the right-click gesture.</summary>
+    public int RightClickHoldMs { get; set; } = DefaultRightClickHoldMs;
+
+    /// <summary>Drag with two fingers to scroll. Off by default.</summary>
+    public bool ScrollGesture { get; set; } = false;
+
+    /// <summary>Hide the mouse cursor while it is over the overlay. On by default.</summary>
+    public bool HideCursor { get; set; } = true;
+
+    // ---- general ----
+
+    /// <summary>Restart elevated (UAC prompt) so input can be sent to games that run as administrator.</summary>
+    public bool RunAsAdministrator { get; set; } = false;
+
+    /// <summary>Launch GameTouchLayer when you sign in to Windows.</summary>
+    public bool StartWithWindows { get; set; } = false;
+
+    /// <summary>Global hotkey that toggles Enabled, e.g. "Ctrl+Alt+F10". Empty = none.</summary>
+    public string ToggleHotkey { get; set; } = "";
+
+    /// <summary>Overlay opacity, 0-100 (%). 0 = invisible (the overlay still receives touch).</summary>
+    public double OverlayOpacityPercent { get; set; } = 0;
+
+    /// <summary>Debug aid: where to show the app name (and active game) label while the overlay is active.</summary>
+    public BadgePosition AppNamePosition { get; set; } = BadgePosition.None;
+
     public static double ClampPercent(double v) => double.IsNaN(v) ? 0 : Math.Clamp(v, 0, 100);
+
+    public static int ClampThreshold(int v) => Math.Clamp(v, MinDragThreshold, MaxDragThreshold);
+
+    public static int ClampHoldMs(int v) => Math.Clamp(v, MinRightClickHoldMs, MaxRightClickHoldMs);
 
     /// <summary>Trims whitespace and a trailing ".exe" so "P5X.exe" and "p5x" are the same entry.</summary>
     public static string Normalize(string? name)
@@ -47,6 +95,52 @@ sealed class AppSettings
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+    /// <summary>The default options (what a game uses unless it has an override).</summary>
+    public GameProfile DefaultProfile() => new()
+    {
+        Monitor = Monitor,
+        DragThresholdPixels = DragThresholdPixels,
+        RightClickGesture = RightClickGesture,
+        RightClickHoldMs = RightClickHoldMs,
+        ScrollGesture = ScrollGesture,
+        HideCursor = HideCursor
+    };
+
+    /// <summary>The options that apply to <paramref name="process"/>: its override if it has one, otherwise the defaults.</summary>
+    public GameProfile ResolveProfile(string? process)
+    {
+        if (!string.IsNullOrEmpty(process) && GameOverrides.TryGetValue(process, out var custom))
+            return custom;
+        return DefaultProfile();
+    }
+
+    // Normalizes values after loading or before saving (names, ranges, overrides for games no longer listed).
+    void Sanitize()
+    {
+        Processes = Clean(Processes);
+        OverlayOpacityPercent = ClampPercent(OverlayOpacityPercent);
+        DragThresholdPixels = ClampThreshold(DragThresholdPixels);
+        RightClickHoldMs = ClampHoldMs(RightClickHoldMs);
+        if (string.IsNullOrWhiteSpace(Monitor)) Monitor = MonitorGame;
+        ToggleHotkey ??= "";
+
+        var cleaned = new Dictionary<string, GameProfile>(StringComparer.OrdinalIgnoreCase);
+        var existing = GameOverrides ?? new Dictionary<string, GameProfile>();
+        foreach (var pair in existing)
+        {
+            string name = Normalize(pair.Key);
+            var profile = pair.Value;
+            if (name.Length == 0 || profile == null) continue;
+            if (!Processes.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
+
+            profile.DragThresholdPixels = ClampThreshold(profile.DragThresholdPixels);
+            profile.RightClickHoldMs = ClampHoldMs(profile.RightClickHoldMs);
+            if (string.IsNullOrWhiteSpace(profile.Monitor)) profile.Monitor = MonitorGame;
+            cleaned[name] = profile;
+        }
+        GameOverrides = cleaned;
+    }
+
     public static AppSettings Load()
     {
         try
@@ -57,8 +151,7 @@ sealed class AppSettings
                 var loaded = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path));
                 if (loaded?.Processes != null)
                 {
-                    loaded.Processes = Clean(loaded.Processes);
-                    loaded.OverlayOpacityPercent = ClampPercent(loaded.OverlayOpacityPercent);
+                    loaded.Sanitize();
                     return loaded;
                 }
             }
@@ -72,8 +165,7 @@ sealed class AppSettings
     {
         try
         {
-            Processes = Clean(Processes);
-            OverlayOpacityPercent = ClampPercent(OverlayOpacityPercent);
+            Sanitize();
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
             File.WriteAllText(FilePath, JsonSerializer.Serialize(this, JsonOptions));
         }

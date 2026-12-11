@@ -2,15 +2,11 @@ namespace GameTouchLayer;
 
 /// <summary>
 /// Near-invisible full-screen window that receives the native touch (WM_POINTER) so the game
-/// never sees it, then replays it as real mouse input.
+/// never sees it, then replays it as real mouse input. How touches become clicks, drags,
+/// right-clicks and scrolls is handled by <see cref="GestureEngine"/>.
 /// </summary>
 sealed class Overlay : Form
 {
-    // Pixels the finger may wander before we treat the touch as a real drag.
-    // Until then the injected cursor stays pinned at the touch-down point, so a slow/sloppy
-    // tap still arrives as a clean click.
-    const int DragThreshold = 24;
-
     const int WM_DPICHANGED = 0x02E0;
     const int WM_SETCURSOR = 0x0020;
     const int WM_POINTERUPDATE = 0x0245;
@@ -20,9 +16,7 @@ sealed class Overlay : Form
 
     const uint PT_TOUCH = 2, PT_PEN = 3, PT_MOUSE = 4;
 
-    int _touchId = -1;
-    Point _downPt, _lastPt;
-    bool _dragging;
+    readonly GestureEngine _engine = new();
     bool _passThrough;
     bool _mouseDownInjected;
     readonly System.Windows.Forms.Timer _restore = new();
@@ -31,7 +25,17 @@ sealed class Overlay : Form
     // (still invisible in practice). Settings opacity 0 maps to this floor.
     const double MinHitTestOpacity = 1.5 / 255;
 
-    public bool TouchActive => _touchId != -1;
+    public bool TouchActive => _engine.Active;
+
+    /// <summary>Hide the mouse arrow while it is over the overlay. Applies immediately.</summary>
+    public bool HideCursor { get; set; } = true;
+
+    /// <summary>Touch behavior for the game currently in front (drag distance, gestures). Applies from the next touch.</summary>
+    public GestureOptions Gestures
+    {
+        get => _engine.Options;
+        set => _engine.Options = value;
+    }
 
     public void ApplySettings(AppSettings s) =>
         Opacity = Math.Max(s.OverlayOpacityPercent / 100.0, MinHitTestOpacity);
@@ -45,10 +49,11 @@ sealed class Overlay : Form
         BackColor = Color.Black;
         Opacity = MinHitTestOpacity; // layered + hit-testable, effectively invisible
 
+        _engine.Ended += BeginRestore;
         _restore.Tick += (_, _) =>
         {
             _restore.Stop();
-            if (_touchId == -1 && !_mouseDownInjected) SetPassThrough(false);
+            if (!_engine.Active && !_mouseDownInjected) SetPassThrough(false);
         };
     }
 
@@ -70,6 +75,16 @@ sealed class Overlay : Form
         if (Visible) SetPassThrough(false);
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _engine.Dispose();
+            _restore.Dispose();
+        }
+        base.Dispose(disposing);
+    }
+
     protected override void WndProc(ref Message m)
     {
         switch (m.Msg)
@@ -81,10 +96,14 @@ sealed class Overlay : Form
                 return;
 
             case WM_SETCURSOR:
-                // Hide the arrow while idle so we don't override the game's hidden cursor.
-                NativeMethods.SetCursor(IntPtr.Zero);
-                m.Result = (IntPtr)1;
-                return;
+                if (HideCursor)
+                {
+                    // Hide the arrow while idle so we don't override the game's hidden cursor.
+                    NativeMethods.SetCursor(IntPtr.Zero);
+                    m.Result = (IntPtr)1;
+                    return;
+                }
+                break; // otherwise leave it to Windows (normal arrow)
 
             case WM_POINTERDOWN:
             case WM_POINTERUPDATE:
@@ -103,7 +122,7 @@ sealed class Overlay : Form
     {
         if (msg == WM_POINTERCAPTURECHANGED)
         {
-            if (id == _touchId) EndTouch(_dragging ? _lastPt : _downPt);
+            _engine.Cancel(id);
             return;
         }
 
@@ -116,36 +135,24 @@ sealed class Overlay : Form
         switch (msg)
         {
             case WM_POINTERDOWN:
-                if (_touchId != -1) return; // single-touch only; extra fingers are swallowed
-                _touchId = id;
-                _downPt = _lastPt = pt;
-                _dragging = false;
                 _restore.Stop();
                 SetPassThrough(true); // let the injected click reach the game under us
-                Inject.Move(pt);
-                Inject.LeftDown(pt);
+                _engine.Down(id, pt);
                 break;
 
             case WM_POINTERUPDATE:
-                if (id != _touchId) return;
-                _lastPt = pt;
-                if (!_dragging && Distance(pt, _downPt) > DragThreshold) _dragging = true;
-                if (_dragging) Inject.Move(pt);
+                _engine.Update(id, pt);
                 break;
 
             case WM_POINTERUP:
-                if (id != _touchId) return;
-                _lastPt = pt;
-                EndTouch(_dragging ? pt : _downPt);
+                _engine.Up(id, pt);
                 break;
         }
     }
 
-    void EndTouch(Point at)
+    // After a touch ends, briefly keep the overlay click-through, then make it opaque to input again.
+    void BeginRestore()
     {
-        Inject.LeftUp(at);
-        _touchId = -1;
-        _dragging = false;
         _restore.Interval = 30;
         _restore.Start();
     }
@@ -179,11 +186,5 @@ sealed class Overlay : Form
         ex = on ? ex | NativeMethods.WS_EX_TRANSPARENT : ex & ~NativeMethods.WS_EX_TRANSPARENT;
         NativeMethods.SetWindowLong(Handle, NativeMethods.GWL_EXSTYLE, ex);
         _passThrough = on;
-    }
-
-    static double Distance(Point a, Point b)
-    {
-        double dx = a.X - b.X, dy = a.Y - b.Y;
-        return Math.Sqrt(dx * dx + dy * dy);
     }
 }
