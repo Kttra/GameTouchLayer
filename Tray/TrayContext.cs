@@ -1,3 +1,4 @@
+using GameTouchLayer.Overlay;
 using System.Diagnostics;
 
 namespace GameTouchLayer;
@@ -11,19 +12,30 @@ sealed class TrayContext : ApplicationContext
     bool _settingsOpen;
     string _activeProcess = ""; // last configured game seen in the foreground (for per-game settings and the debug badge)
     IntPtr _gameWindow;          // that game's window (for the "monitor the game is on" option)
+    bool _gameInForeground;      // a configured game is in front right now (whether or not routing is enabled)
+
+    const int StackGap = 6;      // space between the toggle button and the app label when they share a corner
 
     readonly NotifyIcon _tray;
     readonly ToolStripMenuItem _toggle;
     readonly HotkeyWindow _hotkey = new();
-    readonly Overlay _overlay = new();
+    readonly TouchOverlay _overlay = new();
     readonly DebugBadge _badge = new();
+    readonly ToggleButton _toggleButton = new();
+    readonly MainForm _main = new();
     readonly System.Windows.Forms.Timer _poll = new() { Interval = 300 };
     bool _enabled = true;
 
     public TrayContext()
     {
         _toggle = new ToolStripMenuItem("Enabled") { Checked = true, CheckOnClick = true };
-        _toggle.CheckedChanged += (_, _) => _enabled = _toggle.Checked;
+        _toggle.CheckedChanged += (_, _) =>
+        {
+            _enabled = _toggle.Checked;
+            _main.SetRoutingState(_enabled);
+        };
+        var showItem = new ToolStripMenuItem("Show");
+        showItem.Click += (_, _) => ShowMainWindow();
         var settingsItem = new ToolStripMenuItem("Settings");
         settingsItem.Click += (_, _) => OpenSettings();
         var exit = new ToolStripMenuItem("Exit");
@@ -35,24 +47,51 @@ sealed class TrayContext : ApplicationContext
             BackColor = Color.FromArgb(32, 32, 32),
             ForeColor = Color.White
         };
-        menu.Items.AddRange([_toggle, settingsItem, exit]);
+        menu.Items.AddRange([showItem, _toggle, settingsItem, exit]);
 
         _tray = new NotifyIcon
         {
             Icon = SystemIcons.Application,
-            Text = "GameTouchLayer",
+            Text = Elevation.IsElevated() ? "GameTouchLayer (administrator)" : "GameTouchLayer",
             ContextMenuStrip = menu,
             Visible = true
+        };
+
+        _tray.DoubleClick += (_, _) => ShowMainWindow();
+        _main.ToggleRequested += () => _toggle.Checked = !_toggle.Checked; // CheckedChanged updates _enabled
+        _main.SettingsRequested += OpenSettings;
+        _main.ExitRequested += ExitThread;
+
+        _toggleButton.Clicked += () =>
+        {
+            _toggle.Checked = !_toggle.Checked; // CheckedChanged updates _enabled
+            _toggleButton.SetState(_enabled);
         };
 
         _hotkey.Pressed += OnHotkeyPressed;
         ApplyHotkey();
         if (_settings.StartWithWindows) StartupRegistration.Apply(true); // keeps the registered path current if the exe moved
 
+        _toggleButton.SetOpacityPercent(_settings.ToggleButtonOpacityPercent);
+        _badge.SetBoxOpacityPercent(_settings.AppNameBoxOpacityPercent);
         _poll.Tick += (_, _) => UpdateOverlay();
         _overlay.ApplySettings(_settings);
         _poll.Start();
+
+        // Some launchers (Winhanced) only notice the app if it has a window, so this can be turned on in Settings.
+        _main.SetAlwaysOnTop(_settings.MainWindowAlwaysOnTop);
+        if (!_settings.StartMinimized) ShowMainWindow();
     }
+
+    // Brings up the small main window (created hidden; shown at launch only if "Start minimized" is off).
+    void ShowMainWindow()
+    {
+        if (!_main.Visible) _main.Show();
+        if (_main.WindowState == FormWindowState.Minimized) _main.WindowState = FormWindowState.Normal;
+        _main.Activate();
+    }
+
+    // ---- settings dialog ----
 
     void OpenSettings()
     {
@@ -61,14 +100,56 @@ sealed class TrayContext : ApplicationContext
         try
         {
             using var dlg = new SettingsForm(_settings);
+            dlg.ApplyRequested += ApplyFrom; // Apply: keep the dialog open
             if (dlg.ShowDialog() != DialogResult.OK) return;
-            dlg.ApplyTo(_settings);
-            _settings.Save();
-            _overlay.ApplySettings(_settings);
-            ApplyHotkey();
-            ApplyStartWithWindows();
+            ApplyFrom(dlg);                  // Save
         }
         finally { _settingsOpen = false; }
+    }
+
+    // Takes the dialog's values, saves them and puts them into effect. Used by both Apply and Save.
+    void ApplyFrom(SettingsForm dlg)
+    {
+        bool wasRunAsAdministrator = _settings.RunAsAdministrator;
+
+        dlg.ApplyTo(_settings);
+        _settings.Save();
+        _overlay.ApplySettings(_settings);
+        ApplyHotkey();
+        ApplyStartWithWindows();
+        _toggleButton.SetOpacityPercent(_settings.ToggleButtonOpacityPercent);
+        _badge.SetBoxOpacityPercent(_settings.AppNameBoxOpacityPercent);
+
+        _main.SetAlwaysOnTop(_settings.MainWindowAlwaysOnTop);
+
+        // Only ask about restarting when the option was just switched on.
+        if (_settings.RunAsAdministrator && !wasRunAsAdministrator)
+            ApplyRunAsAdministrator(dlg.Visible ? dlg : null);
+    }
+
+    // ---- run as administrator ----
+
+    // The setting takes effect by restarting elevated. Turning it off just stops asking on the next launch.
+    void ApplyRunAsAdministrator(IWin32Window? owner)
+    {
+        if (!_settings.RunAsAdministrator || Elevation.IsElevated()) return;
+
+        var answer = MessageBox.Show(
+            owner,
+            "GameTouchLayer needs to restart to run as administrator. Restart now?",
+            "GameTouchLayer", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (answer != DialogResult.Yes) return;
+
+        if (Elevation.RelaunchElevated())
+        {
+            ExitThread(); // the new copy waits for this one to finish
+        }
+        else
+        {
+            _tray.ShowBalloonTip(5000, "GameTouchLayer",
+                "Couldn't restart as administrator. The prompt may have been declined, or you're running through dotnet run instead of the built GameTouchLayer.exe.",
+                ToolTipIcon.Warning);
+        }
     }
 
     // ---- global hotkey ----
@@ -76,6 +157,7 @@ sealed class TrayContext : ApplicationContext
     void OnHotkeyPressed()
     {
         _toggle.Checked = !_toggle.Checked; // CheckedChanged updates _enabled
+        _toggleButton.SetState(_enabled);
         _tray.ShowBalloonTip(1000, "GameTouchLayer", _toggle.Checked ? "Enabled" : "Disabled", ToolTipIcon.Info);
     }
 
@@ -102,26 +184,58 @@ sealed class TrayContext : ApplicationContext
         }
     }
 
-    // ---- overlay ----
+    // ---- overlay and on-screen helpers ----
 
     void UpdateOverlay()
     {
+        _gameInForeground = IsTargetForeground();
         UpdateOverlayCore();
+        // The overlay steps aside during a touch, so the game would show its own arrow; hide the system pointer while the overlay is up.
+        CursorHider.Set(_overlay.Visible && _overlay.HideCursor);
         UpdateBadge();
+        UpdateToggleButton();
     }
 
-    // Debug badge: only while the overlay is up and the setting is on.
-    // Shows the app name plus the configured game currently being bridged.
+    // The app label shows whenever a configured game is in front (even while routing is off) unless its setting is Hidden.
+    bool BadgeWanted => _gameInForeground && _settings.AppNamePosition != BadgePosition.None;
+
+    // The toggle button shows whenever a configured game is in front, even while routing is off (so you can turn it back on), unless its setting is Hidden.
+    bool ToggleWanted => _gameInForeground && _settings.ToggleButtonPosition != BadgePosition.None;
+
+    // Both in the same corner: the label goes above the button.
+    bool Stacked => BadgeWanted && ToggleWanted && _settings.AppNamePosition == _settings.ToggleButtonPosition;
+
+    // Debug badge: shows the app name plus the configured game currently being bridged.
     void UpdateBadge()
     {
-        bool want = _overlay.Visible && _settings.AppNamePosition != BadgePosition.None;
-        if (want)
+        if (BadgeWanted)
         {
+            var position = _settings.AppNamePosition;
             string text = _activeProcess.Length > 0 ? $"GameTouchLayer: {_activeProcess}" : "GameTouchLayer";
             var screen = ResolveScreen(_settings.ResolveProfile(_activeProcess).Monitor);
-            _badge.ShowAtCorner(text, screen.Bounds, _settings.AppNamePosition);
+
+            // At the top the label takes the corner and the button moves below it; at the bottom the button keeps the corner and the label sits above it.
+            int offset = Stacked && CornerLayout.IsBottom(position) ? _toggleButton.Height + StackGap : 0;
+            _badge.ShowAtCorner(text, screen.Bounds, position, offset);
         }
         else if (_badge.Visible) _badge.Hide();
+    }
+
+    void UpdateToggleButton()
+    {
+        if (!ToggleWanted)
+        {
+            if (_toggleButton.Visible) _toggleButton.Hide();
+            return;
+        }
+
+        var position = _settings.ToggleButtonPosition;
+        var screen = ResolveScreen(_settings.ResolveProfile(_activeProcess).Monitor);
+        int offset = Stacked && CornerLayout.IsTop(position) ? _badge.Height + StackGap : 0;
+
+        _toggleButton.SetState(_enabled);
+        _toggleButton.ShowAtCorner(screen.Bounds, position, offset);
+        _toggleButton.Raise(); // keep it above the overlay, which may have been shown after it
     }
 
     // Which monitor the overlay should cover, per a monitor setting. Falls back to the primary.
@@ -143,7 +257,7 @@ sealed class TrayContext : ApplicationContext
 
     void UpdateOverlayCore()
     {
-        bool want = _enabled && IsTargetForeground();
+        bool want = _enabled && _gameInForeground;
         var profile = _settings.ResolveProfile(want ? _activeProcess : null); // the game's own settings, or the defaults
         _overlay.HideCursor = profile.HideCursor;
 
@@ -185,9 +299,12 @@ sealed class TrayContext : ApplicationContext
     protected override void ExitThreadCore()
     {
         _poll.Stop();
+        CursorHider.Restore();
         _hotkey.Dispose();
         _tray.Visible = false;
         _tray.Dispose();
+        _toggleButton.Dispose();
+        _main.Dispose();
         _badge.Dispose();
         _overlay.Dispose();
         base.ExitThreadCore();

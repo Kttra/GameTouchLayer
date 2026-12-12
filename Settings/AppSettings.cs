@@ -19,6 +19,10 @@ sealed class AppSettings
     public const int MinRightClickHoldMs = 200;
     public const int MaxRightClickHoldMs = 2000;
 
+    public const int DefaultToggleButtonOpacity = 60;
+    public const int DefaultAppNameBoxOpacity = 10;
+    public const int MinToggleButtonOpacity = 10; // below this the button is hard to see (and a fully transparent window can't be clicked)
+
     public const string MonitorPrimary = "primary";
     public const string MonitorGame = "game";
 
@@ -61,6 +65,15 @@ sealed class AppSettings
     /// <summary>Restart elevated (UAC prompt) so input can be sent to games that run as administrator.</summary>
     public bool RunAsAdministrator { get; set; } = false;
 
+    /// <summary>
+    /// On (default): start hidden in the tray. Off: open a normal window at launch, which some launchers
+    /// (for example Winhanced) need in order to notice that the app started.
+    /// </summary>
+    public bool StartMinimized { get; set; } = false;
+
+    /// <summary>Keep the GameTouchLayer window and the Settings window above other windows. On by default.</summary>
+    public bool MainWindowAlwaysOnTop { get; set; } = true;
+
     /// <summary>Launch GameTouchLayer when you sign in to Windows.</summary>
     public bool StartWithWindows { get; set; } = false;
 
@@ -70,14 +83,30 @@ sealed class AppSettings
     /// <summary>Overlay opacity, 0-100 (%). 0 = invisible (the overlay still receives touch).</summary>
     public double OverlayOpacityPercent { get; set; } = 0;
 
-    /// <summary>Debug aid: where to show the app name (and active game) label while the overlay is active.</summary>
-    public BadgePosition AppNamePosition { get; set; } = BadgePosition.None;
+    /// <summary>Where to show the app name (and active game) label while a configured game is in front. None = hidden.</summary>
+    public BadgePosition AppNamePosition { get; set; } = BadgePosition.TopRight;
+
+    /// <summary>How opaque the black box behind the app label is, in percent (0-100). The text stays solid.</summary>
+    public int AppNameBoxOpacityPercent { get; set; } = DefaultAppNameBoxOpacity;
+
+    /// <summary>
+    /// Where to show a small on-screen button that turns touch routing on/off (click or tap it in-game).
+    /// None = hidden (shown as "Hidden" in the settings dialog); when it shares a corner with the app label, the label sits above the button.
+    /// </summary>
+    public BadgePosition ToggleButtonPosition { get; set; } = BadgePosition.TopRight;
+
+    /// <summary>How opaque the on-screen toggle button is, in percent (10-100).</summary>
+    public int ToggleButtonOpacityPercent { get; set; } = DefaultToggleButtonOpacity;
 
     public static double ClampPercent(double v) => double.IsNaN(v) ? 0 : Math.Clamp(v, 0, 100);
 
     public static int ClampThreshold(int v) => Math.Clamp(v, MinDragThreshold, MaxDragThreshold);
 
     public static int ClampHoldMs(int v) => Math.Clamp(v, MinRightClickHoldMs, MaxRightClickHoldMs);
+
+    public static int ClampToggleOpacity(int v) => Math.Clamp(v, MinToggleButtonOpacity, 100);
+
+    public static int ClampBoxOpacity(int v) => Math.Clamp(v, 0, 100);
 
     /// <summary>Trims whitespace and a trailing ".exe" so "P5X.exe" and "p5x" are the same entry.</summary>
     public static string Normalize(string? name)
@@ -121,6 +150,8 @@ sealed class AppSettings
         OverlayOpacityPercent = ClampPercent(OverlayOpacityPercent);
         DragThresholdPixels = ClampThreshold(DragThresholdPixels);
         RightClickHoldMs = ClampHoldMs(RightClickHoldMs);
+        ToggleButtonOpacityPercent = ClampToggleOpacity(ToggleButtonOpacityPercent);
+        AppNameBoxOpacityPercent = ClampBoxOpacity(AppNameBoxOpacityPercent);
         if (string.IsNullOrWhiteSpace(Monitor)) Monitor = MonitorGame;
         ToggleHotkey ??= "";
 

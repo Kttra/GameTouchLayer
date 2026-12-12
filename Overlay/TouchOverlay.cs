@@ -1,11 +1,14 @@
-namespace GameTouchLayer;
+using System.ComponentModel;
+using GameTouchLayer;
+
+namespace GameTouchLayer.Overlay;
 
 /// <summary>
 /// Near-invisible full-screen window that receives the native touch (WM_POINTER) so the game
 /// never sees it, then replays it as real mouse input. How touches become clicks, drags,
 /// right-clicks and scrolls is handled by <see cref="GestureEngine"/>.
 /// </summary>
-sealed class Overlay : Form
+sealed class TouchOverlay : Form
 {
     const int WM_DPICHANGED = 0x02E0;
     const int WM_SETCURSOR = 0x0020;
@@ -28,9 +31,13 @@ sealed class Overlay : Form
     public bool TouchActive => _engine.Active;
 
     /// <summary>Hide the mouse arrow while it is over the overlay. Applies immediately.</summary>
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool HideCursor { get; set; } = true;
 
     /// <summary>Touch behavior for the game currently in front (drag distance, gestures). Applies from the next touch.</summary>
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public GestureOptions Gestures
     {
         get => _engine.Options;
@@ -40,7 +47,7 @@ sealed class Overlay : Form
     public void ApplySettings(AppSettings s) =>
         Opacity = Math.Max(s.OverlayOpacityPercent / 100.0, MinHitTestOpacity);
 
-    public Overlay()
+    public TouchOverlay()
     {
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;

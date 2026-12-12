@@ -1,9 +1,18 @@
+using System.ComponentModel;
+
 namespace GameTouchLayer;
 
-/// <summary>Read-only text box that records the key combination you press, for choosing a hotkey.</summary>
+/// <summary>
+/// Read-only text box for choosing a hotkey. Click it (or focus it and press Space), then press any
+/// key or combination: a plain letter, F-keys, Tab/Enter/Esc, or anything with Ctrl/Alt/Shift.
+/// Clicking elsewhere cancels without changing it.
+/// </summary>
 sealed class HotkeyBox : TextBox
 {
+    const string RecordingText = "Press any key...";
+
     Hotkey? _value;
+    bool _recording;
 
     public HotkeyBox()
     {
@@ -13,60 +22,76 @@ sealed class HotkeyBox : TextBox
     }
 
     /// <summary>The captured hotkey, or null for none.</summary>
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Hotkey? Value
     {
         get => _value;
         set
         {
             _value = value;
-            Text = value?.ToString() ?? "";
+            ShowText();
         }
     }
 
+    void ShowText() => Text = _recording ? RecordingText : _value?.ToString() ?? "";
+
+    void StartRecording()
+    {
+        _recording = true;
+        ShowText();
+    }
+
+    void StopRecording()
+    {
+        _recording = false;
+        ShowText();
+    }
+
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        base.OnMouseDown(e);
+        if (e.Button == MouseButtons.Left) StartRecording();
+    }
+
+    protected override void OnLeave(EventArgs e)
+    {
+        base.OnLeave(e);
+        StopRecording(); // clicked or tabbed away: cancel
+    }
+
+    // Keyboard-only way to start recording (Tab moves on as usual).
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        Keys key = e.KeyCode;
-
-        // Just a modifier being held: wait for the actual key.
-        if (key is Keys.ControlKey or Keys.ShiftKey or Keys.Menu or Keys.LWin or Keys.RWin or Keys.None)
+        if (!_recording && e.KeyCode == Keys.Space && e.Modifiers == Keys.None)
         {
-            Swallow(e);
+            StartRecording();
+            e.Handled = true;
+            e.SuppressKeyPress = true;
             return;
         }
-
-        var mods = HotkeyModifiers.None;
-        if (e.Control) mods |= HotkeyModifiers.Control;
-        if (e.Alt) mods |= HotkeyModifiers.Alt;
-        if (e.Shift) mods |= HotkeyModifiers.Shift;
-
-        if (mods == HotkeyModifiers.None)
-        {
-            if (key == Keys.Tab)
-            {
-                base.OnKeyDown(e); // let Tab move focus as usual
-                return;
-            }
-            if (key is Keys.Back or Keys.Delete)
-            {
-                Value = null;
-                Swallow(e);
-                return;
-            }
-            // Without a modifier only F-keys are allowed, otherwise ordinary typing would trigger it everywhere.
-            if (key < Keys.F1 || key > Keys.F24)
-            {
-                Swallow(e);
-                return;
-            }
-        }
-
-        Value = new Hotkey(key, mods);
-        Swallow(e);
+        base.OnKeyDown(e);
     }
 
-    static void Swallow(KeyEventArgs e)
+    // While recording, take every key before the dialog can use it, so Tab, Enter, Esc and
+    // plain letters can all be chosen like any other key.
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        e.Handled = true;
-        e.SuppressKeyPress = true;
+        if (!_recording) return base.ProcessCmdKey(ref msg, keyData);
+
+        Keys key = keyData & Keys.KeyCode;
+
+        // A modifier on its own: keep waiting for the actual key.
+        if (key is Keys.ControlKey or Keys.ShiftKey or Keys.Menu or Keys.LWin or Keys.RWin or Keys.None)
+            return true;
+
+        var mods = HotkeyModifiers.None;
+        if ((keyData & Keys.Control) != 0) mods |= HotkeyModifiers.Control;
+        if ((keyData & Keys.Alt) != 0) mods |= HotkeyModifiers.Alt;
+        if ((keyData & Keys.Shift) != 0) mods |= HotkeyModifiers.Shift;
+
+        _value = new Hotkey(key, mods);
+        StopRecording();
+        return true;
     }
 }

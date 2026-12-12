@@ -1,3 +1,5 @@
+using System.ComponentModel;
+
 namespace GameTouchLayer;
 
 /// <summary>
@@ -82,6 +84,8 @@ sealed class ProfileEditor : UserControl
         Controls.Add(layout);
     }
 
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public GameProfile Value
     {
         get => new()
@@ -129,7 +133,7 @@ sealed class ProfileEditor : UserControl
             choices.Add(new MonitorChoice($"{saved.TrimStart('\\', '.')} (not connected)", saved));
 
         _monitor.Items.Clear();
-        _monitor.Items.AddRange(choices.ToArray());
+        _monitor.Items.AddRange([.. choices]);
         _monitor.SelectedIndex = choices.FindIndex(
             c => string.Equals(c.Value, saved, StringComparison.OrdinalIgnoreCase));
     }

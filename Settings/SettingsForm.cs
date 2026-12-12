@@ -38,6 +38,8 @@ sealed class SettingsForm : Form
     // ---- general ----
     readonly CheckBox _startWithWindows = new() { Text = "Start with Windows", AutoSize = true };
     readonly CheckBox _runAsAdmin = new() { Text = "Always run as administrator", AutoSize = true };
+    readonly CheckBox _startMinimized = new() { Text = "Start minimized to the tray", AutoSize = true };
+    readonly CheckBox _alwaysOnTop = new() { Text = "Always on top", AutoSize = true };
     readonly HotkeyBox _hotkey = new() { Width = 220 };
     readonly NumericUpDown _opacity = new()
     {
@@ -48,6 +50,24 @@ sealed class SettingsForm : Form
         Width = 70
     };
     readonly ComboBox _appNamePosition = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 160 };
+    readonly NumericUpDown _labelOpacity = new()
+    {
+        Minimum = 0,
+        Maximum = 100,
+        Increment = 5,
+        Width = 60
+    };
+    readonly ComboBox _toggleButtonPosition = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 160 };
+    readonly NumericUpDown _toggleOpacity = new()
+    {
+        Minimum = AppSettings.MinToggleButtonOpacity,
+        Maximum = 100,
+        Increment = 5,
+        Width = 60
+    };
+
+    /// <summary>Raised when Apply is clicked. The handler should call <see cref="ApplyTo"/> and save; the dialog stays open.</summary>
+    public event Action<SettingsForm>? ApplyRequested;
 
     public SettingsForm(AppSettings current)
     {
@@ -58,8 +78,8 @@ sealed class SettingsForm : Form
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        TopMost = true; // opened from the tray; make sure it isn't hidden behind the game
-        ClientSize = new Size(860, 690);
+        TopMost = current.MainWindowAlwaysOnTop; // follows the "Always on top" setting (also applies to the main window)
+        ClientSize = new Size(860, 725);
         Padding = new Padding(12);
 
         _overrides = current.GameOverrides.ToDictionary(
@@ -72,11 +92,18 @@ sealed class SettingsForm : Form
 
         _startWithWindows.Checked = current.StartWithWindows;
         _runAsAdmin.Checked = current.RunAsAdministrator;
+        _startMinimized.Checked = current.StartMinimized;
+        _alwaysOnTop.Checked = current.MainWindowAlwaysOnTop;
+        _alwaysOnTop.CheckedChanged += (_, _) => TopMost = _alwaysOnTop.Checked; // this dialog follows it immediately
         _hotkey.Value = Hotkey.TryParse(current.ToggleHotkey, out var hk) ? hk : null;
         _opacity.Value = (decimal)AppSettings.ClampPercent(current.OverlayOpacityPercent);
         // Order must match the BadgePosition enum values.
-        _appNamePosition.Items.AddRange(new object[] { "None", "Top left", "Top right", "Bottom left", "Bottom right" });
+        _appNamePosition.Items.AddRange(CornerChoices);
         _appNamePosition.SelectedIndex = Math.Clamp((int)current.AppNamePosition, 0, _appNamePosition.Items.Count - 1);
+        _labelOpacity.Value = AppSettings.ClampBoxOpacity(current.AppNameBoxOpacityPercent);
+        _toggleButtonPosition.Items.AddRange(CornerChoices);
+        _toggleButtonPosition.SelectedIndex = Math.Clamp((int)current.ToggleButtonPosition, 0, _toggleButtonPosition.Items.Count - 1);
+        _toggleOpacity.Value = AppSettings.ClampToggleOpacity(current.ToggleButtonOpacityPercent);
 
         var add = new Button { Text = "Add", AutoSize = true };
         add.Click += (_, _) => AddName(_input.Text);
@@ -89,6 +116,8 @@ sealed class SettingsForm : Form
 
         var save = new Button { Text = "Save", DialogResult = DialogResult.OK, AutoSize = true };
         var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true };
+        var apply = new Button { Text = "Apply", AutoSize = true };
+        apply.Click += (_, _) => ApplyRequested?.Invoke(this);
 
         AcceptButton = add;   // Enter adds the typed name
         CancelButton = cancel;
@@ -161,6 +190,13 @@ sealed class SettingsForm : Form
         var hotkeyRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
         hotkeyRow.Controls.Add(_hotkey);
         hotkeyRow.Controls.Add(clearHotkey);
+        hotkeyRow.Controls.Add(new Label
+        {
+            Text = "Plain keys or key combination",
+            AutoSize = true,
+            ForeColor = Color.Gray,
+            Margin = new Padding(8, 6, 0, 0)
+        });
 
         var opacityRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
         opacityRow.Controls.Add(_opacity);
@@ -176,6 +212,44 @@ sealed class SettingsForm : Form
         startupRow.Controls.Add(_startWithWindows);
         startupRow.Controls.Add(_runAsAdmin);
         _runAsAdmin.Margin = new Padding(24, 3, 3, 3);
+        startupRow.Controls.Add(_startMinimized);
+        _startMinimized.Margin = new Padding(24, 3, 3, 3);
+        startupRow.Controls.Add(_alwaysOnTop);
+        _alwaysOnTop.Margin = new Padding(24, 3, 3, 3);
+
+        var toggleRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+        toggleRow.Controls.Add(_toggleButtonPosition);
+        toggleRow.Controls.Add(new Label
+        {
+            Text = "Toggle Opacity (%):",
+            AutoSize = true,
+            Margin = new Padding(12, 6, 3, 0)
+        });
+        toggleRow.Controls.Add(_toggleOpacity);
+        toggleRow.Controls.Add(new Label
+        {
+            Text = "Tap it in-game to turn touch on or off",
+            AutoSize = true,
+            ForeColor = Color.Gray,
+            Margin = new Padding(8, 6, 0, 0)
+        });
+
+        var labelRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+        labelRow.Controls.Add(_appNamePosition);
+        labelRow.Controls.Add(new Label
+        {
+            Text = "Box opacity (%):",
+            AutoSize = true,
+            Margin = new Padding(12, 6, 3, 0)
+        });
+        labelRow.Controls.Add(_labelOpacity);
+        labelRow.Controls.Add(new Label
+        {
+            Text = "the black box behind the text",
+            AutoSize = true,
+            ForeColor = Color.Gray,
+            Margin = new Padding(8, 6, 0, 0)
+        });
 
         var general = new TableLayoutPanel
         {
@@ -196,8 +270,10 @@ sealed class SettingsForm : Form
         general.Controls.Add(hotkeyRow, 1, 2);
         general.Controls.Add(RowLabel("Overlay opacity (%):"), 0, 3);
         general.Controls.Add(opacityRow, 1, 3);
-        general.Controls.Add(RowLabel("Show active app label:"), 0, 4);
-        general.Controls.Add(_appNamePosition, 1, 4);
+        general.Controls.Add(RowLabel("Enable toggle button:"), 0, 4);
+        general.Controls.Add(toggleRow, 1, 4);
+        general.Controls.Add(RowLabel("Show active app label:"), 0, 5);
+        general.Controls.Add(labelRow, 1, 5);
 
         var buttons = new FlowLayoutPanel
         {
@@ -208,6 +284,7 @@ sealed class SettingsForm : Form
         };
         buttons.Controls.Add(cancel);
         buttons.Controls.Add(save);
+        buttons.Controls.Add(apply); // leftmost of the three (the panel fills from the right)
 
         var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -222,6 +299,9 @@ sealed class SettingsForm : Form
     }
 
     const string NoGameText = "Select a game in the list to customize it";
+
+    // Dropdown entries for the corner settings. Order must match the BadgePosition enum (None is shown as "Hidden").
+    static readonly object[] CornerChoices = ["Hidden", "Top left", "Top right", "Bottom left", "Bottom right"];
 
     static Label Header(string text) => new()
     {
@@ -239,7 +319,7 @@ sealed class SettingsForm : Form
         Margin = new Padding(0, 0, 10, 0)
     };
 
-    /// <summary>Copies the dialog's values into <paramref name="settings"/> (call after OK).</summary>
+    /// <summary>Copies the dialog's values into <paramref name="settings"/> (call after Apply or Save).</summary>
     public void ApplyTo(AppSettings settings)
     {
         CommitCurrentGame();
@@ -260,9 +340,14 @@ sealed class SettingsForm : Form
 
         settings.StartWithWindows = _startWithWindows.Checked;
         settings.RunAsAdministrator = _runAsAdmin.Checked;
+        settings.StartMinimized = _startMinimized.Checked;
+        settings.MainWindowAlwaysOnTop = _alwaysOnTop.Checked;
         settings.ToggleHotkey = _hotkey.Value is { } hk ? hk.ToString() : "";
         settings.OverlayOpacityPercent = (double)_opacity.Value;
         settings.AppNamePosition = (BadgePosition)Math.Max(0, _appNamePosition.SelectedIndex);
+        settings.AppNameBoxOpacityPercent = (int)_labelOpacity.Value;
+        settings.ToggleButtonPosition = (BadgePosition)Math.Max(0, _toggleButtonPosition.SelectedIndex);
+        settings.ToggleButtonOpacityPercent = (int)_toggleOpacity.Value;
     }
 
     // ---- per-game settings ----
