@@ -25,9 +25,11 @@ sealed class TrayContext : ApplicationContext
     readonly TouchOverlay _overlay = new();
     readonly AppLabel _appLabel = new();
     readonly ToggleButton _toggleButton = new();
+    readonly NotificationTag _notification = new();
     readonly MainForm _main = new();
     readonly System.Windows.Forms.Timer _poll = new() { Interval = 300 };
     bool _enabled = true;
+    bool _hotkeyNotifyPending; // set by the hotkey so only it gets a toast; manual toggles stay quiet
 
     public TrayContext()
     {
@@ -36,6 +38,12 @@ sealed class TrayContext : ApplicationContext
         {
             _enabled = _toggle.Checked;
             _main.SetRoutingState(_enabled);
+            _toggleButton.SetState(_enabled); // update the on-screen button now, not on the next 300 ms poll
+            if (_hotkeyNotifyPending) // only the hotkey gets a toast; overlay/main-form/menu toggles stay quiet
+            {
+                _hotkeyNotifyPending = false;
+                ShowToggleNotification(_enabled);
+            }
         };
         var showItem = new ToolStripMenuItem("Show");
         showItem.Click += (_, _) => ShowMainWindow();
@@ -67,8 +75,7 @@ sealed class TrayContext : ApplicationContext
 
         _toggleButton.Clicked += () =>
         {
-            _toggle.Checked = !_toggle.Checked; // CheckedChanged updates _enabled
-            _toggleButton.SetState(_enabled);
+            _toggle.Checked = !_toggle.Checked; // CheckedChanged updates _enabled and the button; no toast for manual toggles
         };
 
         _hotkey.Pressed += OnHotkeyPressed;
@@ -159,9 +166,21 @@ sealed class TrayContext : ApplicationContext
 
     void OnHotkeyPressed()
     {
-        _toggle.Checked = !_toggle.Checked; // CheckedChanged updates _enabled
-        _toggleButton.SetState(_enabled);
-        _tray.ShowBalloonTip(1000, "GameTouchLayer", _toggle.Checked ? "Enabled" : "Disabled", ToolTipIcon.Info);
+        _hotkeyNotifyPending = true; // CheckedChanged shows the toast only for this path
+        _toggle.Checked = !_toggle.Checked; // CheckedChanged updates _enabled and the button
+    }
+
+    // Toggle notification: a toast-style window in the top-right corner of the monitor the
+    // cursor is on — where the user is looking — like a Windows notification. Only the hotkey
+    // triggers it, and only when the on-screen badge isn't up to show the state itself. The
+    // tray balloon it replaces is unreliable — the shell delays or swallows balloons requested
+    // in quick succession — while these windows are reused, so the latest state always shows
+    // at once and never lingers or stacks.
+    void ShowToggleNotification(bool enabled)
+    {
+        if (_toggleButton.Visible) return; // the badge is already showing the state on screen
+        var screen = Screen.FromPoint(Cursor.Position).Bounds; // the monitor the cursor is on
+        _notification.ShowState(enabled, screen, ScreenCorner.TopRight);
     }
 
     void ApplyHotkey(IWin32Window? owner = null)
@@ -332,6 +351,7 @@ sealed class TrayContext : ApplicationContext
         _tray.Dispose();
         _menu.Dispose();
         _toggleButton.Dispose();
+        _notification.Dispose();
         _main.Dispose();
         _appLabel.Dispose();
         _overlay.Dispose();
