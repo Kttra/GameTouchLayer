@@ -14,10 +14,17 @@ namespace GameTouchLayer.Overlay;
 sealed class AppLabel : Form
 {
     const uint ULW_ALPHA = 0x00000002;
+    const int WM_DPICHANGED = 0x02E0;
 
     string _text = "";
     int _boxOpacityPercent = AppSettings.DefaultAppNameBoxOpacity;
     bool _dirty = true;
+    uint _renderedDpi;   // the DPI the current bitmap was drawn for
+
+    // Where the label was last asked to be, so it can put itself back after a DPI change.
+    Rectangle _screen;
+    ScreenCorner _corner;
+    int _edgeOffset;
 
     public AppLabel()
     {
@@ -60,24 +67,81 @@ sealed class AppLabel : Form
     /// </summary>
     public void ShowAtCorner(string text, Rectangle screen, ScreenCorner corner, int edgeOffset = 0)
     {
+        _screen = screen;
+        _corner = corner;
+        _edgeOffset = edgeOffset;
+
         if (text != _text)
         {
             _text = text;
             _dirty = true;
         }
 
-        _ = Handle; // the window has to exist before we can draw into it
+        if (!IsHandleCreated)
+        {
+            // Create the window on the monitor it will appear on, so it starts out with that monitor's DPI
+            // instead of the primary monitor's, then draw it for that DPI.
+            Location = CornerLayout.Place(screen, Size, corner, edgeOffset);
+            _ = Handle; // the window has to exist before we can draw into it
+            _dirty = true;
+        }
+
         if (_dirty) Render();
+        PlaceInCorner();
         if (!Visible) Show();
 
-        var target = CornerLayout.Place(screen, Size, corner, edgeOffset);
+        // Moving onto a monitor with a different DPI changes what size the bitmap should be: redraw and place again.
+        if (CurrentDpi() != _renderedDpi)
+        {
+            Render();
+            PlaceInCorner();
+        }
+    }
+
+    /// <summary>Puts the label back above the touch overlay (both are topmost, and whichever was shown last wins).</summary>
+    public void Raise()
+    {
+        if (!IsHandleCreated) return;
+        NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
+            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+    }
+
+    void PlaceInCorner()
+    {
+        var target = CornerLayout.Place(_screen, Size, _corner, _edgeOffset);
         if (Location != target) Location = target;
+    }
+
+    // The DPI of the monitor the window is on right now (DeviceDpi can lag behind, see WndProc).
+    uint CurrentDpi()
+    {
+        uint dpi = IsHandleCreated ? NativeMethods.GetDpiForWindow(Handle) : 0;
+        return dpi != 0 ? dpi : (uint)DeviceDpi;
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == WM_DPICHANGED)
+        {
+            // The size comes from the bitmap we draw, so don't let WinForms rescale the window to the
+            // suggested rectangle. Redraw for the new DPI and put the label back in its corner instead.
+            m.Result = IntPtr.Zero;
+            if (Visible && CurrentDpi() != _renderedDpi)
+            {
+                Render();
+                PlaceInCorner();
+            }
+            return;
+        }
+        base.WndProc(ref m);
     }
 
     // Draws the text on a translucent black box into a 32-bit bitmap and hands it to Windows as the window's pixels.
     void Render()
     {
-        float scale = DeviceDpi / 96f;
+        uint dpi = CurrentDpi();
+        float scale = dpi / 96f;
+        _renderedDpi = dpi;
         int padX = (int)Math.Round(8 * scale);
         int padY = (int)Math.Round(4 * scale);
 

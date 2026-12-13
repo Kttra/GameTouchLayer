@@ -61,9 +61,27 @@ sealed class TouchOverlay : Form
         _restore.Tick += (_, _) =>
         {
             _restore.Stop();
-            if (!_engine.Active && !_mouseDownInjected) SetPassThrough(false);
+
+            // Once the overlay is click-through, the mouse-up that ends an injected press usually goes to the
+            // game, not to us, so the flag can't wait for it. If a button is still held, look again shortly;
+            // if not, the press is over.
+            if (_mouseDownInjected)
+            {
+                if (IsMouseButtonDown())
+                {
+                    _restore.Interval = 100;
+                    _restore.Start();
+                    return;
+                }
+                _mouseDownInjected = false;
+            }
+
+            if (!_engine.Active) SetPassThrough(false);
         };
     }
+
+    static bool IsMouseButtonDown() =>
+        ((NativeMethods.GetAsyncKeyState(NativeMethods.VK_LBUTTON) | NativeMethods.GetAsyncKeyState(NativeMethods.VK_RBUTTON)) & 0x8000) != 0;
 
     protected override bool ShowWithoutActivation => true;
 
@@ -80,7 +98,11 @@ sealed class TouchOverlay : Form
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
-        if (Visible) SetPassThrough(false);
+        if (Visible)
+        {
+            _mouseDownInjected = false; // a press left over from before the overlay was hidden is over
+            SetPassThrough(false);
+        }
     }
 
     protected override void Dispose(bool disposing)

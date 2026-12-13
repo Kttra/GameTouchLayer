@@ -190,24 +190,47 @@ sealed class AppSettings
         GameOverrides = cleaned;
     }
 
+    /// <summary>
+    /// Set when settings.json existed but couldn't be read. The file is moved aside (so the next save can't
+    /// overwrite it) and the defaults are used; the tray shows this text once at startup.
+    /// </summary>
+    public static string? LoadProblem { get; private set; }
+
     public static AppSettings Load()
+    {
+        if (!File.Exists(FilePath)) return new AppSettings();
+
+        try
+        {
+            var loaded = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath));
+            if (loaded?.Processes != null)
+            {
+                loaded.Sanitize();
+                return loaded;
+            }
+        }
+        catch { /* unreadable: handled below */ }
+
+        SetAsideUnreadableFile();
+        return new AppSettings();
+    }
+
+    static void SetAsideUnreadableFile()
     {
         try
         {
-            string? path = File.Exists(FilePath) ? FilePath : null;
-            if (path != null)
-            {
-                var loaded = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path));
-                if (loaded?.Processes != null)
-                {
-                    loaded.Sanitize();
-                    return loaded;
-                }
-            }
+            string backup = Path.Combine(
+                Path.GetDirectoryName(FilePath)!,
+                $"settings.unreadable-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+            File.Move(FilePath, backup);
+            LoadProblem = "Your settings file couldn't be read, so the defaults are being used.\n\n" +
+                          $"The old file was kept as:\n{backup}";
         }
-        catch { /* corrupt or unreadable file: fall back to defaults */ }
-
-        return new AppSettings();
+        catch
+        {
+            LoadProblem = "Your settings file couldn't be read, so the defaults are being used. " +
+                          "Saving will replace it.";
+        }
     }
 
     public void Save()
@@ -216,7 +239,11 @@ sealed class AppSettings
         {
             Sanitize();
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, JsonOptions));
+
+            // Write beside the real file and swap it in, so a crash or power loss mid-write can't leave a half-written settings.json.
+            string temp = FilePath + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(this, JsonOptions));
+            File.Move(temp, FilePath, overwrite: true);
         }
         catch (Exception ex)
         {

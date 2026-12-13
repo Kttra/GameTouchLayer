@@ -60,6 +60,9 @@ sealed class NotificationTag : Form
         // Roughly a Windows toast at 100% scaling; AutoScaleMode.Dpi scales it with the display.
         ClientSize = new Size(320, 96);
         BackColor = Bg;
+        // WS_EX_TRANSPARENT only lets mouse and touch input through to other processes on a layered window.
+        // WinForms makes the window layered as soon as its opacity is below 1; 0.99 is visually identical.
+        Opacity = 0.99;
         _hide.Tick += (_, _) =>
         {
             _hide.Stop(); // a WinForms timer repeats until stopped

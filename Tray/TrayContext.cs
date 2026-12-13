@@ -91,6 +91,10 @@ sealed class TrayContext : ApplicationContext
         // Some launchers (Winhanced) only notice the app if it has a window, so this can be turned on in Settings.
         _main.SetAlwaysOnTop(_settings.MainWindowAlwaysOnTop);
         if (!_settings.StartMinimized) ShowMainWindow();
+
+        // The settings file existed but couldn't be read (it was set aside and defaults are in use).
+        if (AppSettings.LoadProblem is { } problem)
+            MessageBox.Show(problem, "GameTouchLayer", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
     // Brings up the small main window (created hidden; shown at launch only if "Start minimized" is off).
@@ -268,6 +272,7 @@ sealed class TrayContext : ApplicationContext
             // At the top the label takes the corner and the button moves below it; at the bottom the button keeps the corner and the label sits above it.
             int offset = Stacked && CornerLayout.IsBottom(position) ? _toggleButton.Height + StackGap : 0;
             _appLabel.ShowAtCorner(text, screen.Bounds, position, offset);
+            _appLabel.Raise(); // keep it above the overlay, which may have been shown after it
         }
         else if (_appLabel.Visible) _appLabel.Hide();
     }

@@ -75,8 +75,15 @@ sealed class ToggleButton : Form
     /// <summary>Shows the button in the chosen corner of <paramref name="screen"/> (<paramref name="edgeOffset"/> stacks it with another window).</summary>
     public void ShowAtCorner(Rectangle screen, ScreenCorner corner, int edgeOffset = 0)
     {
+        // Position before showing, so the button never flashes at the default spot on another monitor first.
+        PlaceInCorner(screen, corner, edgeOffset);
         if (!Visible) Show();
+        // Landing on a monitor with a different DPI rescales the button, so place again with the final size.
+        PlaceInCorner(screen, corner, edgeOffset);
+    }
 
+    void PlaceInCorner(Rectangle screen, ScreenCorner corner, int edgeOffset)
+    {
         var target = CornerLayout.Place(screen, Size, corner, edgeOffset);
         if (Location != target) Location = target;
     }
