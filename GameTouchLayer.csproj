@@ -8,6 +8,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>GameTouchLayer</AssemblyName>
     <RootNamespace>GameTouchLayer</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
 </Project>

@@ -283,20 +283,41 @@ sealed class TrayContext : ApplicationContext
         }
     }
 
+    // The poll runs every 300 ms but the foreground window rarely changes, so the process lookup
+    // (which allocates a Process object) only happens when the window or its owner changes.
+    IntPtr _lastForegroundWindow;
+    uint _lastForegroundPid;
+    string _lastForegroundName = "";
+
     bool IsTargetForeground()
     {
         IntPtr h = NativeMethods.GetForegroundWindow();
         if (h == IntPtr.Zero) return false;
         NativeMethods.GetWindowThreadProcessId(h, out uint pid);
-        try
+
+        // A new process gets a new window handle, so the (handle, pid) pair also guards against a reused pid.
+        string name;
+        if (h == _lastForegroundWindow && pid == _lastForegroundPid)
         {
-            using var p = Process.GetProcessById((int)pid);
-            string name = p.ProcessName;
-            bool match = _settings.Processes.Contains(name, StringComparer.OrdinalIgnoreCase);
-            if (match) { _activeProcess = name; _gameWindow = h; }
-            return match;
+            name = _lastForegroundName;
         }
-        catch { return false; }
+        else
+        {
+            try
+            {
+                using var p = Process.GetProcessById((int)pid);
+                name = p.ProcessName;
+            }
+            catch { return false; }
+
+            _lastForegroundWindow = h;
+            _lastForegroundPid = pid;
+            _lastForegroundName = name;
+        }
+
+        bool match = _settings.Processes.Contains(name, StringComparer.OrdinalIgnoreCase);
+        if (match) { _activeProcess = name; _gameWindow = h; }
+        return match;
     }
 
     protected override void ExitThreadCore()
