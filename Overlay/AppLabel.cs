@@ -11,7 +11,7 @@ namespace GameTouchLayer.Overlay;
 /// invisible) and is drawn with per-pixel alpha, so the black box behind the text can be made more or
 /// less see-through while the text itself stays solid.
 /// </summary>
-sealed class DebugBadge : Form
+sealed class AppLabel : Form
 {
     const uint ULW_ALPHA = 0x00000002;
 
@@ -19,7 +19,7 @@ sealed class DebugBadge : Form
     int _boxOpacityPercent = AppSettings.DefaultAppNameBoxOpacity;
     bool _dirty = true;
 
-    public DebugBadge()
+    public AppLabel()
     {
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
@@ -55,10 +55,10 @@ sealed class DebugBadge : Form
     }
 
     /// <summary>
-    /// Shows (or updates) the badge with <paramref name="text"/> in the chosen corner of <paramref name="screen"/>.
+    /// Shows (or updates) the label with <paramref name="text"/> in the chosen corner of <paramref name="screen"/>.
     /// <paramref name="edgeOffset"/> pushes it away from the top/bottom edge so another window can share the corner.
     /// </summary>
-    public void ShowAtCorner(string text, Rectangle screen, BadgePosition position, int edgeOffset = 0)
+    public void ShowAtCorner(string text, Rectangle screen, ScreenCorner corner, int edgeOffset = 0)
     {
         if (text != _text)
         {
@@ -70,7 +70,7 @@ sealed class DebugBadge : Form
         if (_dirty) Render();
         if (!Visible) Show();
 
-        var target = CornerLayout.Place(screen, Size, position, edgeOffset);
+        var target = CornerLayout.Place(screen, Size, corner, edgeOffset);
         if (Location != target) Location = target;
     }
 

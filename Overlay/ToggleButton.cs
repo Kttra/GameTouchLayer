@@ -73,11 +73,11 @@ sealed class ToggleButton : Form
     }
 
     /// <summary>Shows the button in the chosen corner of <paramref name="screen"/> (<paramref name="edgeOffset"/> stacks it with another window).</summary>
-    public void ShowAtCorner(Rectangle screen, BadgePosition position, int edgeOffset = 0)
+    public void ShowAtCorner(Rectangle screen, ScreenCorner corner, int edgeOffset = 0)
     {
         if (!Visible) Show();
 
-        var target = CornerLayout.Place(screen, Size, position, edgeOffset);
+        var target = CornerLayout.Place(screen, Size, corner, edgeOffset);
         if (Location != target) Location = target;
     }
 

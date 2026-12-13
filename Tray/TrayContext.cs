@@ -19,10 +19,11 @@ sealed class TrayContext : ApplicationContext
     const int StackGap = 6;      // space between the toggle button and the app label when they share a corner
 
     readonly NotifyIcon _tray;
+    readonly ContextMenuStrip _menu;
     readonly ToolStripMenuItem _toggle;
     readonly HotkeyWindow _hotkey = new();
     readonly TouchOverlay _overlay = new();
-    readonly DebugBadge _badge = new();
+    readonly AppLabel _appLabel = new();
     readonly ToggleButton _toggleButton = new();
     readonly MainForm _main = new();
     readonly System.Windows.Forms.Timer _poll = new() { Interval = 300 };
@@ -43,19 +44,19 @@ sealed class TrayContext : ApplicationContext
         var exit = new ToolStripMenuItem("Exit");
         exit.Click += (_, _) => ExitThread();
 
-        var menu = new ContextMenuStrip
+        _menu = new ContextMenuStrip
         {
             Renderer = new DarkMenuRenderer(),
             BackColor = Color.FromArgb(32, 32, 32),
             ForeColor = Color.White
         };
-        menu.Items.AddRange([showItem, _toggle, settingsItem, exit]);
+        _menu.Items.AddRange([showItem, _toggle, settingsItem, exit]);
 
         _tray = new NotifyIcon
         {
             Icon = SystemIcons.Application,
             Text = Elevation.IsElevated() ? "GameTouchLayer (administrator)" : "GameTouchLayer",
-            ContextMenuStrip = menu,
+            ContextMenuStrip = _menu,
             Visible = true
         };
 
@@ -75,7 +76,7 @@ sealed class TrayContext : ApplicationContext
         if (_settings.StartWithWindows) StartupRegistration.Apply(true); // keeps the registered path current if the exe moved
 
         _toggleButton.SetOpacityPercent(_settings.ToggleButtonOpacityPercent);
-        _badge.SetBoxOpacityPercent(_settings.AppNameBoxOpacityPercent);
+        _appLabel.SetBoxOpacityPercent(_settings.AppNameBoxOpacityPercent);
         _poll.Tick += (_, _) => UpdateOverlay();
         _overlay.ApplySettings(_settings);
         _poll.Start();
@@ -120,7 +121,7 @@ sealed class TrayContext : ApplicationContext
         ApplyHotkey();
         ApplyStartWithWindows();
         _toggleButton.SetOpacityPercent(_settings.ToggleButtonOpacityPercent);
-        _badge.SetBoxOpacityPercent(_settings.AppNameBoxOpacityPercent);
+        _appLabel.SetBoxOpacityPercent(_settings.AppNameBoxOpacityPercent);
 
         _main.SetAlwaysOnTop(_settings.MainWindowAlwaysOnTop);
 
@@ -194,23 +195,23 @@ sealed class TrayContext : ApplicationContext
         UpdateOverlayCore();
         // The overlay steps aside during a touch, so the game would show its own arrow; hide the system pointer while the overlay is up.
         CursorHider.Set(_overlay.Visible && _overlay.HideCursor);
-        UpdateBadge();
+        UpdateAppLabel();
         UpdateToggleButton();
     }
 
     // The app label shows whenever a configured game is in front (even while routing is off) unless its setting is Hidden.
-    bool BadgeWanted => _gameInForeground && _settings.AppNamePosition != BadgePosition.None;
+    bool AppLabelWanted => _gameInForeground && _settings.AppNamePosition != ScreenCorner.None;
 
     // The toggle button shows whenever a configured game is in front, even while routing is off (so you can turn it back on), unless its setting is Hidden.
-    bool ToggleWanted => _gameInForeground && _settings.ToggleButtonPosition != BadgePosition.None;
+    bool ToggleWanted => _gameInForeground && _settings.ToggleButtonPosition != ScreenCorner.None;
 
     // Both in the same corner: the label goes above the button.
-    bool Stacked => BadgeWanted && ToggleWanted && _settings.AppNamePosition == _settings.ToggleButtonPosition;
+    bool Stacked => AppLabelWanted && ToggleWanted && _settings.AppNamePosition == _settings.ToggleButtonPosition;
 
-    // Debug badge: shows the app name plus the configured game currently being bridged.
-    void UpdateBadge()
+    // App label: shows the app name plus the configured game currently being bridged.
+    void UpdateAppLabel()
     {
-        if (BadgeWanted)
+        if (AppLabelWanted)
         {
             var position = _settings.AppNamePosition;
             string text = _activeProcess.Length > 0 ? $"GameTouchLayer: {_activeProcess}" : "GameTouchLayer";
@@ -218,9 +219,9 @@ sealed class TrayContext : ApplicationContext
 
             // At the top the label takes the corner and the button moves below it; at the bottom the button keeps the corner and the label sits above it.
             int offset = Stacked && CornerLayout.IsBottom(position) ? _toggleButton.Height + StackGap : 0;
-            _badge.ShowAtCorner(text, screen.Bounds, position, offset);
+            _appLabel.ShowAtCorner(text, screen.Bounds, position, offset);
         }
-        else if (_badge.Visible) _badge.Hide();
+        else if (_appLabel.Visible) _appLabel.Hide();
     }
 
     void UpdateToggleButton()
@@ -233,7 +234,7 @@ sealed class TrayContext : ApplicationContext
 
         var position = _settings.ToggleButtonPosition;
         var screen = ResolveScreen(_settings.ResolveProfile(_activeProcess).Monitor);
-        int offset = Stacked && CornerLayout.IsTop(position) ? _badge.Height + StackGap : 0;
+        int offset = Stacked && CornerLayout.IsTop(position) ? _appLabel.Height + StackGap : 0;
 
         _toggleButton.SetState(_enabled);
         _toggleButton.ShowAtCorner(screen.Bounds, position, offset);
@@ -305,9 +306,10 @@ sealed class TrayContext : ApplicationContext
         _hotkey.Dispose();
         _tray.Visible = false;
         _tray.Dispose();
+        _menu.Dispose();
         _toggleButton.Dispose();
         _main.Dispose();
-        _badge.Dispose();
+        _appLabel.Dispose();
         _overlay.Dispose();
         base.ExitThreadCore();
     }

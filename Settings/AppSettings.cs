@@ -84,7 +84,7 @@ sealed class AppSettings
     public double OverlayOpacityPercent { get; set; } = 0;
 
     /// <summary>Where to show the app name (and active game) label while a configured game is in front. None = hidden.</summary>
-    public BadgePosition AppNamePosition { get; set; } = BadgePosition.TopRight;
+    public ScreenCorner AppNamePosition { get; set; } = ScreenCorner.TopRight;
 
     /// <summary>How opaque the black box behind the app label is, in percent (0-100). The text stays solid.</summary>
     public int AppNameBoxOpacityPercent { get; set; } = DefaultAppNameBoxOpacity;
@@ -93,7 +93,7 @@ sealed class AppSettings
     /// Where to show a small on-screen button that turns touch routing on/off (click or tap it in-game).
     /// None = hidden (shown as "Hidden" in the settings dialog); when it shares a corner with the app label, the label sits above the button.
     /// </summary>
-    public BadgePosition ToggleButtonPosition { get; set; } = BadgePosition.TopRight;
+    public ScreenCorner ToggleButtonPosition { get; set; } = ScreenCorner.TopRight;
 
     /// <summary>How opaque the on-screen toggle button is, in percent (10-100).</summary>
     public int ToggleButtonOpacityPercent { get; set; } = DefaultToggleButtonOpacity;

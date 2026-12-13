@@ -5,7 +5,7 @@ namespace GameTouchLayer.Settings;
 
 /// <summary>
 /// Read-only text box for choosing a hotkey. Click it (or focus it and press Space), then press any
-/// key or combination: a plain letter, F-keys, Tab/Enter/Esc, or anything with Ctrl/Alt/Shift.
+/// key or combination: a plain letter, F-keys, Tab/Enter/Esc, or anything with Ctrl/Alt/Shift/Win.
 /// Clicking elsewhere cancels without changing it.
 /// </summary>
 sealed class HotkeyBox : TextBox
@@ -34,6 +34,9 @@ sealed class HotkeyBox : TextBox
             ShowText();
         }
     }
+
+    // The Win key isn't part of WinForms' keyData, so ask Windows whether it is held.
+    static bool IsDown(int virtualKey) => (NativeMethods.GetAsyncKeyState(virtualKey) & 0x8000) != 0;
 
     void ShowText() => Text = _recording ? RecordingText : _value?.ToString() ?? "";
 
@@ -90,6 +93,7 @@ sealed class HotkeyBox : TextBox
         if ((keyData & Keys.Control) != 0) mods |= HotkeyModifiers.Control;
         if ((keyData & Keys.Alt) != 0) mods |= HotkeyModifiers.Alt;
         if ((keyData & Keys.Shift) != 0) mods |= HotkeyModifiers.Shift;
+        if (IsDown(NativeMethods.VK_LWIN) || IsDown(NativeMethods.VK_RWIN)) mods |= HotkeyModifiers.Win;
 
         _value = new Hotkey(key, mods);
         StopRecording();

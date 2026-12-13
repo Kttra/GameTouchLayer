@@ -58,7 +58,7 @@ Games are matched by **process name**, which is the executable's name without `.
 - **Start minimized to the tray:** on by default, so the app starts hidden with just the tray icon. Turn it off and a small window opens at launch (Turn touch routing on/off, Settings, Hide to tray, Exit). Launchers like Winhanced may only notice that an app started if it has a window, so turn this off if yours doesn't detect GameTouchLayer. Closing the window just hides it to the tray.
 - **Always on top:** on by default. Keeps the GameTouchLayer window (the one that opens when Start minimized is off) and the Settings window above other windows, so they stay in view over a game. Untick it to let other windows cover them like normal windows; the Settings window follows the checkbox right away. The touch overlay, the toggle button and the app label are always on top regardless.
 - **Always run as administrator:** off by default. Windows blocks a normal app from sending input to a program running as administrator, so if a game runs elevated, touch will seem to do nothing. With this on, GameTouchLayer restarts itself with administrator rights (you get the usual UAC prompt) and the tray tooltip says "(administrator)". Saving the setting offers to restart right away. If you decline the prompt it keeps running normally. Turning it off takes effect the next time you launch it. Like Start with Windows, it needs the built `GameTouchLayer.exe`, not `dotnet run`. Combined with Start with Windows you'll see the UAC prompt every time you sign in.
-- **Toggle Enabled hotkey:** a global hotkey that flips **Enabled** from anywhere, including in a game. Click the box (or focus it and press Space), then press any key or combination, with or without Ctrl/Alt/Shift, including plain keys like `F` and even Tab, Enter or Esc. Click somewhere else to cancel without changing it, or click **Clear** to remove the hotkey. A key with no Ctrl/Alt/Shift is blocked in every other app while GameTouchLayer is running, so a plain `F` means you can't type the letter F anywhere. The Windows key can't be recorded here. Default is none. If another app already uses the combination you'll get a warning from the tray icon.
+- **Toggle Enabled hotkey:** a global hotkey that flips **Enabled** from anywhere, including in a game. Click the box (or focus it and press Space), then press any key or combination, with or without Ctrl/Alt/Shift, including plain keys like `F` and even Tab, Enter or Esc. Click somewhere else to cancel without changing it, or click **Clear** to remove the hotkey. A key with no Ctrl/Alt/Shift is blocked in every other app while GameTouchLayer is running, so a plain `F` means you can't type the letter F anywhere. The Windows key works as a modifier too, but Windows reserves many Win+key combinations for itself, and those will be refused with a tray warning. Default is none. If another app already uses the combination you'll get a warning from the tray icon.
 - **Overlay opacity (%):** 0-100, default `0` (invisible). Raise it temporarily to see exactly where the overlay is. Even at 0 the overlay is kept at a tiny minimum alpha (about 0.6%), because Windows stops delivering input to a fully transparent layered window.
 - **Enable toggle button:** default is the top right corner (set it to `Hidden` to turn it off). Choose a corner (top left, top right, bottom left or bottom right) and a small `Touch: ON` / `Touch: OFF` button appears there whenever a configured game is in front. Click or tap it to turn touch routing on or off, the same as **Enabled** in the tray menu. It stays visible while routing is off so you can turn it back on, and it doesn't take focus from the game. **Opacity (%)** sets how see-through it is (10-100, default 90). If it shares a corner with the app label below, the label sits above the button.
 - **Show active app label:** default is the top right corner (set it to `Hidden` to turn it off). **Box opacity (%)** sets how see-through the black box behind the text is (0-100, default 75, where 0 leaves just the text); the text itself always stays solid. Choose a corner (top left, top right, bottom left or bottom right) and a small label such as `GameTouchLayer: P5X` (the app name plus the game currently being bridged) appears in that corner of the monitor while a configured game is in front (even if touch routing is turned off), which is handy for confirming the app is running and which entry matched. This is for making sure the app is active.
@@ -72,13 +72,14 @@ Program.cs                    entry point (single-instance, admin restart, DPI s
 Tray/TrayContext.cs           tray icon, hotkey, foreground-game polling, overlay show/hide
 Tray/MainForm.cs              small optional main window (for launchers that need a window)
 Tray/DarkMenuRenderer.cs      dark styling for the tray menu
-Overlay/Overlay.cs            the invisible touch-catching window
+Overlay/TouchOverlay.cs       the invisible touch-catching window
 Overlay/GestureEngine.cs      turns touches into clicks, drags, right-clicks and scrolls
-Overlay/DebugBadge.cs         optional corner label (debug)
+Overlay/AppLabel.cs           optional corner label showing the active app
 Overlay/ToggleButton.cs       optional on-screen Touch ON/OFF button
-Overlay/BadgePosition.cs      corner choices and corner placement for the label and button
+Overlay/CornerLayout.cs       places the label and button in a screen corner
 Settings/AppSettings.cs       settings model + JSON load/save
 Settings/GameProfile.cs       the options that can differ per game
+Settings/ScreenCorner.cs      corner choices for the label and button (None, TopLeft, ...)
 Settings/SettingsForm.cs      settings dialog
 Settings/ProfileEditor.cs     editor for a set of per-game options (used for defaults and per game)
 Settings/HotkeyBox.cs         box that captures a hotkey
@@ -86,7 +87,9 @@ Settings/StartupRegistration.cs  start-with-Windows registry entry
 Native/Inject.cs              mouse input injection (SendInput)
 Native/Elevation.cs           administrator check and elevated relaunch
 Native/CursorHider.cs         hides the system pointer while the overlay is up
-Native/Hotkey.cs              hotkey parsing and the global-hotkey window
+Native/Hotkey.cs              hotkey value and text parsing
+Native/HotkeyModifiers.cs     Ctrl/Alt/Shift/Win flags
+Native/HotkeyWindow.cs        message-only window that owns the global hotkey
 Native/NativeMethods.cs       Win32 interop declarations
 ```
 

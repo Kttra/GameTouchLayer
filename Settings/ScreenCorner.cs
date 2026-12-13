@@ -4,7 +4,7 @@ namespace GameTouchLayer.Settings;
 
 /// <summary>Which corner of the overlay's monitor a small on-screen element appears in. Order matches the settings dropdowns.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
-enum BadgePosition
+enum ScreenCorner
 {
     None = 0,
     TopLeft = 1,

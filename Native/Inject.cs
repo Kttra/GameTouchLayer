@@ -31,8 +31,8 @@ static class Inject
     {
         // Map onto the whole virtual desktop (not just the primary monitor) so injected input
         // lands correctly on any monitor, including ones left of / above the primary (negative coords).
-        int vx = NativeMethods.GetSystemMetrics(76), vy = NativeMethods.GetSystemMetrics(77); // SM_X/YVIRTUALSCREEN
-        int vw = NativeMethods.GetSystemMetrics(78), vh = NativeMethods.GetSystemMetrics(79); // SM_CX/CYVIRTUALSCREEN
+        int vx = NativeMethods.GetSystemMetrics(NativeMethods.SM_XVIRTUALSCREEN), vy = NativeMethods.GetSystemMetrics(NativeMethods.SM_YVIRTUALSCREEN);
+        int vw = NativeMethods.GetSystemMetrics(NativeMethods.SM_CXVIRTUALSCREEN), vh = NativeMethods.GetSystemMetrics(NativeMethods.SM_CYVIRTUALSCREEN);
         var input = new INPUT
         {
             type = 0, // INPUT_MOUSE

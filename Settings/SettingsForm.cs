@@ -98,7 +98,7 @@ sealed class SettingsForm : Form
         _alwaysOnTop.CheckedChanged += (_, _) => TopMost = _alwaysOnTop.Checked; // this dialog follows it immediately
         _hotkey.Value = Hotkey.TryParse(current.ToggleHotkey, out var hk) ? hk : null;
         _opacity.Value = (decimal)AppSettings.ClampPercent(current.OverlayOpacityPercent);
-        // Order must match the BadgePosition enum values.
+        // Order must match the ScreenCorner enum values.
         _appNamePosition.Items.AddRange(CornerChoices);
         _appNamePosition.SelectedIndex = Math.Clamp((int)current.AppNamePosition, 0, _appNamePosition.Items.Count - 1);
         _labelOpacity.Value = AppSettings.ClampBoxOpacity(current.AppNameBoxOpacityPercent);
@@ -301,7 +301,7 @@ sealed class SettingsForm : Form
 
     const string NoGameText = "Select a game in the list to customize it";
 
-    // Dropdown entries for the corner settings. Order must match the BadgePosition enum (None is shown as "Hidden").
+    // Dropdown entries for the corner settings. Order must match the ScreenCorner enum (None is shown as "Hidden").
     static readonly object[] CornerChoices = ["Hidden", "Top left", "Top right", "Bottom left", "Bottom right"];
 
     static Label Header(string text) => new()
@@ -345,9 +345,9 @@ sealed class SettingsForm : Form
         settings.MainWindowAlwaysOnTop = _alwaysOnTop.Checked;
         settings.ToggleHotkey = _hotkey.Value is { } hk ? hk.ToString() : "";
         settings.OverlayOpacityPercent = (double)_opacity.Value;
-        settings.AppNamePosition = (BadgePosition)Math.Max(0, _appNamePosition.SelectedIndex);
+        settings.AppNamePosition = (ScreenCorner)Math.Max(0, _appNamePosition.SelectedIndex);
         settings.AppNameBoxOpacityPercent = (int)_labelOpacity.Value;
-        settings.ToggleButtonPosition = (BadgePosition)Math.Max(0, _toggleButtonPosition.SelectedIndex);
+        settings.ToggleButtonPosition = (ScreenCorner)Math.Max(0, _toggleButtonPosition.SelectedIndex);
         settings.ToggleButtonOpacityPercent = (int)_toggleOpacity.Value;
     }
 
