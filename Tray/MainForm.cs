@@ -11,7 +11,7 @@ namespace GameTouchLayer.Tray;
 sealed class MainForm : Form
 {
     readonly Label _status = new() { AutoSize = true, Margin = new Padding(0, 6, 0, 2) };
-    readonly Button _toggle = new() { AutoSize = true };
+    readonly Button _toggle = new() { AutoSize = true, Margin = new Padding(0, 0, 6, 0) };
 
     public event Action? ToggleRequested;
     public event Action? SettingsRequested;
@@ -27,15 +27,8 @@ sealed class MainForm : Form
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(440, 150);
+        ClientSize = new Size(440, 125);
         Padding = new Padding(16);
-
-        var title = new Label
-        {
-            Text = "GameTouchLayer",
-            AutoSize = true,
-            Font = new Font(DefaultFont.FontFamily, 14f, FontStyle.Bold)
-        };
 
         var hint = new Label
         {
@@ -50,13 +43,13 @@ sealed class MainForm : Form
 
         _toggle.Click += (_, _) => ToggleRequested?.Invoke();
 
-        var settings = new Button { Text = "Settings...", AutoSize = true };
+        var settings = new Button { Text = "Settings...", AutoSize = true, Margin = new Padding(0, 0, 6, 0) };
         settings.Click += (_, _) => SettingsRequested?.Invoke();
 
-        var hide = new Button { Text = "Hide to tray", AutoSize = true };
+        var hide = new Button { Text = "Hide to tray", AutoSize = true, Margin = new Padding(0, 0, 6, 0) };
         hide.Click += (_, _) => Hide();
 
-        var exit = new Button { Text = "Exit", AutoSize = true };
+        var exit = new Button { Text = "Exit", AutoSize = true, Margin = new Padding(0) };
         exit.Click += (_, _) => ExitRequested?.Invoke();
 
         var buttons = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0) };
@@ -71,7 +64,6 @@ sealed class MainForm : Form
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false
         };
-        layout.Controls.Add(title);
         layout.Controls.Add(_status);
         layout.Controls.Add(hint);
         layout.Controls.Add(buttons);
