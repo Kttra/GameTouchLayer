@@ -12,7 +12,7 @@ sealed class TrayContext : ApplicationContext
     // %AppData%\GameTouchLayer\settings.json and editable via the tray menu's Settings item.
     readonly AppSettings _settings = AppSettings.Load();
     bool _settingsOpen;
-    string _activeProcess = ""; // last configured game seen in the foreground (for per-game settings and the debug badge)
+    string _activeProcess = ""; // last configured game seen in the foreground (for per-game settings and the app label)
     IntPtr _gameWindow;          // that game's window (for the "monitor the game is on" option)
     bool _gameInForeground;      // a configured game is in front right now (whether or not routing is enabled)
 
@@ -177,13 +177,13 @@ sealed class TrayContext : ApplicationContext
 
     // Toggle notification: a toast-style window in the top-right corner of the monitor the
     // cursor is on — where the user is looking — like a Windows notification. Only the hotkey
-    // triggers it, and only when the on-screen badge isn't up to show the state itself. The
+    // triggers it, and only when the on-screen toggle button isn't up to show the state itself. The
     // tray balloon it replaces is unreliable — the shell delays or swallows balloons requested
     // in quick succession — while these windows are reused, so the latest state always shows
     // at once and never lingers or stacks.
     void ShowToggleNotification(bool enabled)
     {
-        if (_toggleButton.Visible) return; // the badge is already showing the state on screen
+        if (_toggleButton.Visible) return; // the toggle button is already showing the state on screen
         var screen = Screen.FromPoint(Cursor.Position).Bounds; // the monitor the cursor is on
         _notification.ShowState(enabled, screen, ScreenCorner.TopRight);
     }

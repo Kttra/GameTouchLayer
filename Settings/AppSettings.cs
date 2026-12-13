@@ -66,8 +66,8 @@ sealed class AppSettings
     public bool RunAsAdministrator { get; set; } = false;
 
     /// <summary>
-    /// On (default): start hidden in the tray. Off: open a normal window at launch, which some launchers
-    /// (for example Winhanced) need in order to notice that the app started.
+    /// Off (default): open a normal window at launch, which some launchers (for example Winhanced)
+    /// need in order to notice that the app started. On: start hidden in the tray.
     /// </summary>
     public bool StartMinimized { get; set; } = false;
 

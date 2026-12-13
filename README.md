@@ -58,15 +58,25 @@ Games are matched by **process name** — the executable's name without `.exe`, 
 | Option | Default | Notes |
 |---|---|---|
 | Start with Windows | Off | Per-user startup entry; some handheld "full screen" setups may skip it — launching from your own launcher can be more reliable. |
-| Start minimized to the tray | On | App starts hidden with just the tray icon. Turn off if a launcher only detects apps that open a window — a small window then appears at launch. Closing it hides to the tray. |
+| Start minimized to the tray | Off | On: the app starts hidden with just the tray icon. Off: a small window appears at launch, which launchers such as Winhanced need in order to detect the app. Closing the window hides it to the tray. |
 | Always on top | On | Keeps the GameTouchLayer and Settings windows above games. The overlay, toggle button and label are always on top regardless. |
 | Always run as administrator | Off | Turn on if a game runs elevated, or Windows will block the injected input. Restarting requires a UAC prompt, offered on save. |
-| Toggle Enabled hotkey | None | Global hotkey for flipping **Enabled** from anywhere. A key without Ctrl/Alt/Shift is blocked in every other app while running, so pick a combination carefully; Win+key combinations Windows reserves are refused. |
+| Toggle Enabled hotkey | None | Global hotkey for flipping **Enabled** from anywhere. See [Toggle hotkey](#toggle-hotkey) below. |
 | Overlay opacity | 0% (invisible) | Raise temporarily to see where the overlay is. 0% keeps a tiny minimum alpha (~0.6%) because Windows won't deliver input to a fully transparent window. |
 | Enable toggle button | Top right corner | `Touch: ON/OFF` button in the chosen corner while a game is in front; opacity 10-100%, default 60. Set to `Hidden` to disable. |
 | Show active app label | Top right corner | Label such as `GameTouchLayer: P5X` in the chosen corner; box opacity 0-100%, default 10 (text stays solid). Set to `Hidden` to disable. |
 
 *Start with Windows* and *Always run as administrator* need the built `GameTouchLayer.exe`, not `dotnet run`.
+
+#### Toggle hotkey
+
+**Setting it:** click the hotkey box (or focus it and press Space), then press the key or combination you want. A plain key such as `F10` or a letter works, as does anything with Ctrl, Alt, Shift or Win. **Clear** removes it.
+
+While the box says "Press any key...", GameTouchLayer blocks the whole keyboard so Windows shortcuts (such as Win+L) don't fire while you record. Clicking elsewhere cancels without changing the hotkey, and recording stops by itself after 8 seconds. Ctrl+Alt+Del is the one combination that can't be captured.
+
+**Using it:** the hotkey is global, so a key without Ctrl/Alt/Shift is blocked in every other app while GameTouchLayer is running; pick a combination carefully. If Windows rejects it (another app already uses it, or Windows reserves it, as with many Win+key combinations), your previous hotkey stays active and a message says so.
+
+**Notification:** when the hotkey flips Enabled, a small toast ("Touch routing enabled" / "disabled") appears for about a second and a half in the top-right corner of the monitor your cursor is on. It is skipped while the on-screen toggle button is showing, since the button already shows the state, and toggling from the tray menu, the main window or the button never shows it.
 
 **Apply** saves changes without closing the dialog, **Save** saves and closes, **Cancel** closes without applying further changes. Settings persist in `%AppData%\GameTouchLayer\settings.json`; a fresh install starts with `P5X` in the list.
 
@@ -80,6 +90,7 @@ Games are matched by **process name** — the executable's name without `.exe`, 
 | File | Purpose |
 |---|---|
 | `Program.cs` | Entry point (single-instance, admin restart, DPI setup) |
+| `GameTouchLayer.csproj` / `GameTouchLayer.slnx` | Project and solution files (.NET 11, WinForms) |
 | `Tray/TrayContext.cs` | Tray icon, hotkey, foreground-game polling, overlay show/hide |
 | `Tray/MainForm.cs` | Small optional main window (for launchers that need a window) |
 | `Tray/DarkMenuRenderer.cs` | Dark styling for the tray menu |
@@ -87,7 +98,8 @@ Games are matched by **process name** — the executable's name without `.exe`, 
 | `Overlay/GestureEngine.cs` | Turns touches into clicks, drags, right-clicks and scrolls |
 | `Overlay/AppLabel.cs` | Optional corner label showing the active app |
 | `Overlay/ToggleButton.cs` | Optional on-screen Touch ON/OFF button |
-| `Overlay/CornerLayout.cs` | Places the label and button in a screen corner |
+| `Overlay/NotificationTag.cs` | Toast-style pop-up shown when the toggle hotkey switches touch routing |
+| `Overlay/CornerLayout.cs` | Places the label, button and toast in a screen corner |
 | `Settings/AppSettings.cs` | Settings model + JSON load/save |
 | `Settings/GameProfile.cs` | The options that can differ per game |
 | `Settings/ScreenCorner.cs` | Corner choices for the label and button (None, TopLeft, ...) |
@@ -101,6 +113,7 @@ Games are matched by **process name** — the executable's name without `.exe`, 
 | `Native/Hotkey.cs` | Hotkey value and text parsing |
 | `Native/HotkeyModifiers.cs` | Ctrl/Alt/Shift/Win flags |
 | `Native/HotkeyWindow.cs` | Message-only window that owns the global hotkey |
+| `Native/KeyboardHook.cs` | Low-level keyboard hook used while recording a hotkey, so system shortcuts don't fire |
 | `Native/NativeMethods.cs` | Win32 interop declarations |
 
 </details>
@@ -113,6 +126,6 @@ I created this project to make Persona 5: The Phantom X (P5X) playable on touchs
 
 Here's a demonstration of the utility running with Persona 5: The Phantom X
 
-<video src="media/app_demo.mp4" controls width="100%"></video>
+<video src="Media/app_demo.mp4" controls width="100%"></video>
 
 The video first demonstrates how touchscreen input behaves with GameTouchLayer disabled, then shows how enabling it allows touchscreen taps to register as regular mouse clicks. It also demonstrates switching between controller and touchscreen input to show that GameTouchLayer does not interfere with the game's focus.
