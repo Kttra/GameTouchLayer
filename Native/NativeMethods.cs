@@ -75,6 +75,30 @@ static partial class NativeMethods
 
     public const int VK_LWIN = 0x5B;
     public const int VK_RWIN = 0x5C;
+    public const int VK_CONTROL = 0x11;
+    public const int VK_SHIFT = 0x10;
+    public const int VK_MENU = 0x12; // Alt
+    // Low-level hooks report the left/right variants, not the generic codes above.
+    public const int VK_LSHIFT = 0xA0;
+    public const int VK_RSHIFT = 0xA1;
+    public const int VK_LCONTROL = 0xA2;
+    public const int VK_RCONTROL = 0xA3;
+    public const int VK_LMENU = 0xA4; // Left Alt
+    public const int VK_RMENU = 0xA5; // Right Alt
+
+    public const int WH_KEYBOARD_LL = 13;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct KBDLLHOOKSTRUCT
+    {
+        public uint vkCode;
+        public uint scanCode;
+        public uint flags;
+        public uint time;
+        public IntPtr dwExtraInfo;
+    }
+
+    public delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
 
     // ---- user32 ----
 
@@ -124,6 +148,17 @@ static partial class NativeMethods
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetSystemCursor(IntPtr hCursor, uint id);
+
+    // user32.dll only exports the W/A variants, so the plain name has to be mapped explicitly.
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowsHookExW")]
+    public static partial IntPtr SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);
+
+    [LibraryImport("user32.dll")]
+    public static partial IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool UnhookWindowsHookEx(IntPtr hhk);
 
     [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
     [return: MarshalAs(UnmanagedType.Bool)]

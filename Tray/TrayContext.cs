@@ -118,7 +118,7 @@ sealed class TrayContext : ApplicationContext
         dlg.ApplyTo(_settings);
         _settings.Save();
         _overlay.ApplySettings(_settings);
-        ApplyHotkey();
+        ApplyHotkey(dlg.Visible ? dlg : null); // anchor the popup to the dialog when it's still open
         ApplyStartWithWindows();
         _toggleButton.SetOpacityPercent(_settings.ToggleButtonOpacityPercent);
         _appLabel.SetBoxOpacityPercent(_settings.AppNameBoxOpacityPercent);
@@ -164,14 +164,17 @@ sealed class TrayContext : ApplicationContext
         _tray.ShowBalloonTip(1000, "GameTouchLayer", _toggle.Checked ? "Enabled" : "Disabled", ToolTipIcon.Info);
     }
 
-    void ApplyHotkey()
+    void ApplyHotkey(IWin32Window? owner = null)
     {
         Hotkey? hotkey = Hotkey.TryParse(_settings.ToggleHotkey, out var parsed) ? parsed : null;
         if (!_hotkey.Register(hotkey) && hotkey is { } failed)
         {
-            _tray.ShowBalloonTip(4000, "GameTouchLayer",
-                $"Couldn't register the hotkey {failed}. Another app may already be using it.",
-                ToolTipIcon.Warning);
+            // A failed registration is easy to miss otherwise (e.g. a balloon tip), so use a popup.
+            MessageBox.Show(owner,
+                $"Couldn't register the hotkey {failed}.\n\n" +
+                "Windows rejected it. Another app may already be using that combination, " +
+                "or Windows reserves it (many Win+key combinations are reserved by the system).",
+                "GameTouchLayer", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 

@@ -15,11 +15,20 @@ sealed class HotkeyBox : TextBox
     Hotkey? _value;
     bool _recording;
 
+    // While recording, this hook swallows every key before Windows can act on it, so system
+    // shortcuts (Win+L, Win+E, …) don't fire and the combo below is the only thing that sees the keys.
+    readonly KeyboardHook _hook = new();
+
     public HotkeyBox()
     {
         ReadOnly = true;
         ShortcutsEnabled = false;
         PlaceholderText = "None (click to set)";
+        _hook.KeyDown += (key, mods) =>
+        {
+            _value = new Hotkey(key, mods);
+            StopRecording();
+        };
     }
 
     /// <summary>The captured hotkey, or null for none.</summary>
@@ -43,12 +52,14 @@ sealed class HotkeyBox : TextBox
     void StartRecording()
     {
         _recording = true;
+        _hook.Active = true; // block system shortcuts while we listen
         ShowText();
     }
 
     void StopRecording()
     {
         _recording = false;
+        _hook.Active = false;
         ShowText();
     }
 
@@ -77,8 +88,8 @@ sealed class HotkeyBox : TextBox
         base.OnKeyDown(e);
     }
 
-    // While recording, take every key before the dialog can use it, so Tab, Enter, Esc and
-    // plain letters can all be chosen like any other key.
+    // Fallback capture for when the keyboard hook couldn't be installed: while recording, take every
+    // key before the dialog can use it, so Tab, Enter, Esc and plain letters can all be chosen.
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
         if (!_recording) return base.ProcessCmdKey(ref msg, keyData);
@@ -98,5 +109,11 @@ sealed class HotkeyBox : TextBox
         _value = new Hotkey(key, mods);
         StopRecording();
         return true;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _hook.Dispose();
+        base.Dispose(disposing);
     }
 }
