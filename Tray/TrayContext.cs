@@ -30,6 +30,8 @@ sealed class TrayContext : ApplicationContext
     readonly System.Windows.Forms.Timer _poll = new() { Interval = 300 };
     bool _enabled = true;
     bool _hotkeyNotifyPending; // set by the hotkey so only it gets a toast; manual toggles stay quiet
+    Hotkey? _registeredHotkey; // the hotkey Windows actually accepted (null = none registered)
+    Hotkey? _warnedHotkey;     // last hotkey we showed a "couldn't register" popup for, so Apply doesn't nag repeatedly
 
     public TrayContext()
     {
@@ -37,13 +39,11 @@ sealed class TrayContext : ApplicationContext
         _toggle.CheckedChanged += (_, _) =>
         {
             _enabled = _toggle.Checked;
+            bool notify = _hotkeyNotifyPending; // only the hotkey gets a toast; overlay/main-form/menu toggles stay quiet
+            _hotkeyNotifyPending = false;       // cleared first, so nothing below can leave it set for the next manual toggle
             _main.SetRoutingState(_enabled);
             _toggleButton.SetState(_enabled); // update the on-screen button now, not on the next 300 ms poll
-            if (_hotkeyNotifyPending) // only the hotkey gets a toast; overlay/main-form/menu toggles stay quiet
-            {
-                _hotkeyNotifyPending = false;
-                ShowToggleNotification(_enabled);
-            }
+            if (notify) ShowToggleNotification(_enabled);
         };
         var showItem = new ToolStripMenuItem("Show");
         showItem.Click += (_, _) => ShowMainWindow();
@@ -167,7 +167,8 @@ sealed class TrayContext : ApplicationContext
     void OnHotkeyPressed()
     {
         _hotkeyNotifyPending = true; // CheckedChanged shows the toast only for this path
-        _toggle.Checked = !_toggle.Checked; // CheckedChanged updates _enabled and the button
+        try { _toggle.Checked = !_toggle.Checked; } // CheckedChanged updates _enabled and the button
+        finally { _hotkeyNotifyPending = false; }
     }
 
     // Toggle notification: a toast-style window in the top-right corner of the monitor the
@@ -183,18 +184,42 @@ sealed class TrayContext : ApplicationContext
         _notification.ShowState(enabled, screen, ScreenCorner.TopRight);
     }
 
-    void ApplyHotkey(IWin32Window? owner = null)
+    void ApplyHotkey(SettingsForm? dlg = null)
     {
-        Hotkey? hotkey = Hotkey.TryParse(_settings.ToggleHotkey, out var parsed) ? parsed : null;
-        if (!_hotkey.Register(hotkey) && hotkey is { } failed)
+        Hotkey? wanted = Hotkey.TryParse(_settings.ToggleHotkey, out var parsed) ? parsed : null;
+        if (wanted == _registeredHotkey) return; // already in place: nothing to redo (and nothing to warn about again)
+
+        if (_hotkey.Register(wanted))
         {
-            // A failed registration is easy to miss otherwise (e.g. a balloon tip), so use a popup.
-            MessageBox.Show(owner,
-                $"Couldn't register the hotkey {failed}.\n\n" +
-                "Windows rejected it. Another app may already be using that combination, " +
-                "or Windows reserves it (many Win+key combinations are reserved by the system).",
-                "GameTouchLayer", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _registeredHotkey = wanted;
+            _warnedHotkey = null;
+            return;
         }
+
+        // Windows refused it. Register() dropped the old one first, so put it back rather than leave no hotkey at all.
+        _hotkey.Register(_registeredHotkey);
+
+        // Keep the saved setting and the dialog's box in step with what is really active.
+        if (_registeredHotkey is { } previous)
+        {
+            _settings.ToggleHotkey = previous.ToString();
+            _settings.Save();
+            dlg?.ShowToggleHotkey(previous);
+        }
+
+        if (wanted == _warnedHotkey) return; // already told the user about this one
+        _warnedHotkey = wanted;
+
+        // A failed registration is easy to miss otherwise (e.g. a balloon tip), so use a popup.
+        string outcome = _registeredHotkey is { } kept
+            ? $"Your previous hotkey ({kept}) is still active."
+            : "No hotkey is active.";
+        MessageBox.Show(dlg,
+            $"Couldn't register the hotkey {wanted}.\n\n" +
+            "Windows rejected it. Another app may already be using that combination, " +
+            "or Windows reserves it (many Win+key combinations are reserved by the system).\n\n" +
+            outcome,
+            "GameTouchLayer", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
     // ---- start with Windows ----
@@ -219,6 +244,7 @@ sealed class TrayContext : ApplicationContext
         CursorHider.Set(_overlay.Visible && _overlay.HideCursor);
         UpdateAppLabel();
         UpdateToggleButton();
+        if (_notification.Visible) _notification.Raise(); // the overlay may have just been shown above it
     }
 
     // The app label shows whenever a configured game is in front (even while routing is off) unless its setting is Hidden.

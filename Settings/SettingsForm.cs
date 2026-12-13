@@ -320,6 +320,9 @@ sealed class SettingsForm : Form
         Margin = new Padding(0, 0, 10, 0)
     };
 
+    /// <summary>Shows <paramref name="hotkey"/> in the toggle hotkey box (used to put the previous one back when Windows rejects a new one).</summary>
+    public void ShowToggleHotkey(Hotkey? hotkey) => _hotkey.Value = hotkey;
+
     /// <summary>Copies the dialog's values into <paramref name="settings"/> (call after Apply or Save).</summary>
     public void ApplyTo(AppSettings settings)
     {
@@ -407,6 +410,16 @@ sealed class SettingsForm : Form
         string name = AppSettings.Normalize(raw);
         if (name.Length == 0) return;
 
+        if (AppSettings.IsOwnProcess(name))
+        {
+            MessageBox.Show(this,
+                "GameTouchLayer can't be added as a game: its own windows would be treated as the game.",
+                "GameTouchLayer", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            _input.Clear();
+            _input.Focus();
+            return;
+        }
+
         int existing = _list.Items.Cast<string>()
             .ToList()
             .FindIndex(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
@@ -455,7 +468,7 @@ sealed class SettingsForm : Form
         {
             try
             {
-                if (p.MainWindowHandle != IntPtr.Zero) names.Add(p.ProcessName);
+                if (p.MainWindowHandle != IntPtr.Zero && !AppSettings.IsOwnProcess(p.ProcessName)) names.Add(p.ProcessName);
             }
             catch { /* access denied / exited */ }
             finally { p.Dispose(); }

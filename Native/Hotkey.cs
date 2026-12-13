@@ -17,6 +17,13 @@ readonly record struct Hotkey(Keys Key, HotkeyModifiers Modifiers)
     static string KeyName(Keys key) =>
         key >= Keys.D0 && key <= Keys.D9 ? ((int)key - (int)Keys.D0).ToString() : key.ToString();
 
+    /// <summary>
+    /// True if <paramref name="key"/> survives being written to settings and read back. Keys without an
+    /// enum name (odd virtual-key codes) would serialize as a bare number and silently vanish on the next launch.
+    /// </summary>
+    public static bool IsStorable(Keys key) =>
+        TryParse(new Hotkey(key, HotkeyModifiers.None).ToString(), out var roundTrip) && roundTrip.Key == key;
+
     public static bool TryParse(string? text, out Hotkey hotkey)
     {
         hotkey = default;

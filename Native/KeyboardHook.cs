@@ -23,6 +23,14 @@ sealed class KeyboardHook : IDisposable
     // hook swallows never reach Windows, so the system may report a held Ctrl/Alt as released.
     HotkeyModifiers _heldMods;
 
+    // Modifiers that were already held when listening began. Windows saw their key-downs, so their
+    // key-ups must reach Windows too, otherwise the modifier would stay stuck down.
+    HotkeyModifiers _seededMods;
+
+    // The key that ended the last capture. Its auto-repeats and key-up are still swallowed, so the
+    // focused window never sees half a keypress (Esc closing the dialog, Space restarting recording).
+    uint _capturedKey;
+
     public KeyboardHook()
     {
         _proc = Callback;
@@ -42,7 +50,8 @@ sealed class KeyboardHook : IDisposable
         set
         {
             _active = value;
-            _heldMods = value ? SeedHeldModifiers() : HotkeyModifiers.None;
+            if (value) _capturedKey = 0;
+            _heldMods = _seededMods = value ? SeedHeldModifiers() : HotkeyModifiers.None;
         }
     }
 
@@ -79,22 +88,52 @@ sealed class KeyboardHook : IDisposable
 
     IntPtr Callback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0 && _active)
-        {
-            var info = Marshal.PtrToStructure<NativeMethods.KBDLLHOOKSTRUCT>(lParam);
-            int msg = wParam.ToInt32();
+        if (nCode < 0) return NativeMethods.CallNextHookEx(_hook, nCode, wParam, lParam);
 
-            if (IsModifier(info.vkCode))
+        var info = Marshal.PtrToStructure<NativeMethods.KBDLLHOOKSTRUCT>(lParam);
+        int msg = wParam.ToInt32();
+        bool down = msg is WM_KEYDOWN or WM_SYSKEYDOWN;
+
+        // Recording just ended on this key: keep swallowing its auto-repeats and its key-up.
+        if (_capturedKey != 0 && info.vkCode == _capturedKey)
+        {
+            if (!down) _capturedKey = 0;
+            return new IntPtr(1);
+        }
+
+        if (!_active) return NativeMethods.CallNextHookEx(_hook, nCode, wParam, lParam);
+
+        if (IsModifier(info.vkCode))
+        {
+            var flag = FlagOf(info.vkCode);
+            if (down)
             {
-                if (msg is WM_KEYDOWN or WM_SYSKEYDOWN) _heldMods |= FlagOf(info.vkCode);
-                else if (msg is WM_KEYUP or WM_SYSKEYUP) _heldMods &= ~FlagOf(info.vkCode);
+                _heldMods |= flag;
             }
-            else if (msg is WM_KEYDOWN or WM_SYSKEYDOWN)
+            else
+            {
+                _heldMods &= ~flag;
+                if ((_seededMods & flag) != 0)
+                {
+                    // Held before listening began, so Windows saw it go down: let it see it go up.
+                    _seededMods &= ~flag;
+                    return NativeMethods.CallNextHookEx(_hook, nCode, wParam, lParam);
+                }
+            }
+        }
+        else if (down)
+        {
+            _capturedKey = info.vkCode; // set before the event: the handler turns Active off
+            try
             {
                 KeyDown?.Invoke((Keys)(int)info.vkCode, _heldMods);
             }
+            catch
+            {
+                // An exception must never escape into the native hook chain (it would take the process down).
+            }
         }
-        return _active ? new IntPtr(1) : NativeMethods.CallNextHookEx(_hook, nCode, wParam, lParam);
+        return new IntPtr(1);
     }
 
     public void Dispose()

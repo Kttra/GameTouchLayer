@@ -120,9 +120,27 @@ sealed class AppSettings
     public static List<string> Clean(IEnumerable<string?>? names) =>
         (names ?? Enumerable.Empty<string?>())
             .Select(Normalize)
-            .Where(n => n.Length > 0)
+            .Where(n => n.Length > 0 && !IsOwnProcess(n))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+    // This app's own process name(s): the overlay and its windows would otherwise count as "the game" and cover themselves.
+    static readonly string[] OwnProcessNames = BuildOwnProcessNames();
+
+    static string[] BuildOwnProcessNames()
+    {
+        var names = new List<string> { "GameTouchLayer" };
+        // Also covers a renamed exe; skipped under `dotnet GameTouchLayer.dll`, where the process is just "dotnet".
+        string current = Path.GetFileNameWithoutExtension(Environment.ProcessPath ?? "");
+        if (current.Length > 0 && !current.Equals("dotnet", StringComparison.OrdinalIgnoreCase)
+            && !names.Contains(current, StringComparer.OrdinalIgnoreCase))
+            names.Add(current);
+        return names.ToArray();
+    }
+
+    /// <summary>True if <paramref name="name"/> is GameTouchLayer itself, which can't be added as a game.</summary>
+    public static bool IsOwnProcess(string? name) =>
+        OwnProcessNames.Contains(Normalize(name), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The default options (what a game uses unless it has an override).</summary>
     public GameProfile DefaultProfile() => new()

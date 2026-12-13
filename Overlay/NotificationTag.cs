@@ -60,7 +60,11 @@ sealed class NotificationTag : Form
         // Roughly a Windows toast at 100% scaling; AutoScaleMode.Dpi scales it with the display.
         ClientSize = new Size(320, 96);
         BackColor = Bg;
-        _hide.Tick += (_, _) => Hide();
+        _hide.Tick += (_, _) =>
+        {
+            _hide.Stop(); // a WinForms timer repeats until stopped
+            Hide();
+        };
         Controls.Add(_status);
         Controls.Add(_title);
         Controls.Add(_body);
@@ -85,11 +89,40 @@ sealed class NotificationTag : Form
         _hide.Stop();
         _status.BackColor = routingEnabled ? OnColor : OffColor;
         _body.Text = routingEnabled ? "Touch routing enabled" : "Touch routing disabled";
-        if (!Visible) Show();
 
+        // Position before showing, so the toast never flashes at its old or default spot first.
+        PlaceAt(screen, corner, edgeOffset);
+        if (!Visible) Show();
+        // Moving onto a monitor with a different DPI rescales the window, so the size used above may be stale.
+        // Place again with the final size, otherwise the toast can hang off the screen edge.
+        PlaceAt(screen, corner, edgeOffset);
+
+        Raise();
+        _hide.Start();
+    }
+
+    void PlaceAt(Rectangle screen, ScreenCorner corner, int edgeOffset)
+    {
         var target = CornerLayout.Place(screen, Size, corner, edgeOffset);
         if (Location != target) Location = target;
-        _hide.Start();
+    }
+
+    /// <summary>Puts the toast back above the touch overlay (both are topmost, and whichever was shown last wins).</summary>
+    public void Raise()
+    {
+        if (!IsHandleCreated) return;
+        NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
+            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _hide.Stop();
+            _hide.Dispose();
+        }
+        base.Dispose(disposing);
     }
 
     // Thin border around the rounded body, drawn on top of the background.
