@@ -35,8 +35,10 @@ Run the app and it sits in the system tray. Right click the tray icon for:
 
 The settings dialog and tray menu use a dark theme. The dialog relies on WinForms' built-in dark mode, which .NET still marks as experimental, so some controls may look slightly off.
 
+### Settings
+
 <details>
-<summary><strong>Settings</strong></summary>
+<summary>Click to view settings details</summary>
 
 Games are matched by **process name** — the executable's name without `.exe`, case-insensitive (e.g. `P5X` for `P5X.exe`). In the **Games** list, type a name and click **Add** (or press Enter), pick from a dropdown of running apps with a window, or remove entries with **Remove selected** / Delete.
 
@@ -53,47 +55,53 @@ Games are matched by **process name** — the executable's name without `.exe`, 
 
 **General options:**
 
-- **Start with Windows** (off): per-user startup entry, so some handheld "full screen" setups may skip it — launching from your own launcher can be more reliable.
-- **Start minimized to the tray** (on): the app starts hidden with just the tray icon. Turn it off if a launcher only detects apps that open a window — a small window then appears at launch. Closing it hides to the tray.
-- **Always on top** (on): keeps the GameTouchLayer and Settings windows above games. The overlay, toggle button and label are always on top regardless.
-- **Always run as administrator** (off): turn on if a game runs elevated, or Windows will block the injected input. Restarting requires a UAC prompt, offered on save. *(Start with Windows and this one need the built `GameTouchLayer.exe`, not `dotnet run`.)*
-- **Toggle Enabled hotkey** (none): a global hotkey for flipping **Enabled** from anywhere. A key without Ctrl/Alt/Shift is blocked in every other app while running, so pick a combination carefully. Win+key combinations Windows reserves are refused.
-- **Overlay opacity** (0% = invisible): raise it temporarily to see where the overlay is. 0% is kept at a tiny minimum alpha (~0.6%) because Windows won't deliver input to a fully transparent window.
-- **Enable toggle button** (top right corner, `Hidden` to disable): a `Touch: ON/OFF` button in the chosen corner while a game is in front; opacity 10-100%, default 60.
-- **Show active app label** (top right corner, `Hidden` to disable): a label such as `GameTouchLayer: P5X` in the chosen corner; box opacity 0-100%, default 10 (text stays solid).
+| Option | Default | Notes |
+|---|---|---|
+| Start with Windows | Off | Per-user startup entry; some handheld "full screen" setups may skip it — launching from your own launcher can be more reliable. |
+| Start minimized to the tray | On | App starts hidden with just the tray icon. Turn off if a launcher only detects apps that open a window — a small window then appears at launch. Closing it hides to the tray. |
+| Always on top | On | Keeps the GameTouchLayer and Settings windows above games. The overlay, toggle button and label are always on top regardless. |
+| Always run as administrator | Off | Turn on if a game runs elevated, or Windows will block the injected input. Restarting requires a UAC prompt, offered on save. |
+| Toggle Enabled hotkey | None | Global hotkey for flipping **Enabled** from anywhere. A key without Ctrl/Alt/Shift is blocked in every other app while running, so pick a combination carefully; Win+key combinations Windows reserves are refused. |
+| Overlay opacity | 0% (invisible) | Raise temporarily to see where the overlay is. 0% keeps a tiny minimum alpha (~0.6%) because Windows won't deliver input to a fully transparent window. |
+| Enable toggle button | Top right corner | `Touch: ON/OFF` button in the chosen corner while a game is in front; opacity 10-100%, default 60. Set to `Hidden` to disable. |
+| Show active app label | Top right corner | Label such as `GameTouchLayer: P5X` in the chosen corner; box opacity 0-100%, default 10 (text stays solid). Set to `Hidden` to disable. |
+
+*Start with Windows* and *Always run as administrator* need the built `GameTouchLayer.exe`, not `dotnet run`.
 
 **Apply** saves changes without closing the dialog, **Save** saves and closes, **Cancel** closes without applying further changes. Settings persist in `%AppData%\GameTouchLayer\settings.json`; a fresh install starts with `P5X` in the list.
 
 </details>
 
-<details>
-<summary><strong>Project layout</strong></summary>
+## Project layout
 
-```
-Program.cs                    entry point (single-instance, admin restart, DPI setup)
-Tray/TrayContext.cs           tray icon, hotkey, foreground-game polling, overlay show/hide
-Tray/MainForm.cs              small optional main window (for launchers that need a window)
-Tray/DarkMenuRenderer.cs      dark styling for the tray menu
-Overlay/TouchOverlay.cs       the invisible touch-catching window
-Overlay/GestureEngine.cs      turns touches into clicks, drags, right-clicks and scrolls
-Overlay/AppLabel.cs           optional corner label showing the active app
-Overlay/ToggleButton.cs       optional on-screen Touch ON/OFF button
-Overlay/CornerLayout.cs       places the label and button in a screen corner
-Settings/AppSettings.cs       settings model + JSON load/save
-Settings/GameProfile.cs       the options that can differ per game
-Settings/ScreenCorner.cs      corner choices for the label and button (None, TopLeft, ...)
-Settings/SettingsForm.cs      settings dialog
-Settings/ProfileEditor.cs     editor for a set of per-game options (used for defaults and per game)
-Settings/HotkeyBox.cs         box that captures a hotkey
-Settings/StartupRegistration.cs  start-with-Windows registry entry
-Native/Inject.cs              mouse input injection (SendInput)
-Native/Elevation.cs           administrator check and elevated relaunch
-Native/CursorHider.cs         hides the system pointer while the overlay is up
-Native/Hotkey.cs              hotkey value and text parsing
-Native/HotkeyModifiers.cs     Ctrl/Alt/Shift/Win flags
-Native/HotkeyWindow.cs        message-only window that owns the global hotkey
-Native/NativeMethods.cs       Win32 interop declarations
-```
+<details>
+<summary>Click to view project layout details</summary>
+
+| File | Purpose |
+|---|---|
+| `Program.cs` | Entry point (single-instance, admin restart, DPI setup) |
+| `Tray/TrayContext.cs` | Tray icon, hotkey, foreground-game polling, overlay show/hide |
+| `Tray/MainForm.cs` | Small optional main window (for launchers that need a window) |
+| `Tray/DarkMenuRenderer.cs` | Dark styling for the tray menu |
+| `Overlay/TouchOverlay.cs` | The invisible touch-catching window |
+| `Overlay/GestureEngine.cs` | Turns touches into clicks, drags, right-clicks and scrolls |
+| `Overlay/AppLabel.cs` | Optional corner label showing the active app |
+| `Overlay/ToggleButton.cs` | Optional on-screen Touch ON/OFF button |
+| `Overlay/CornerLayout.cs` | Places the label and button in a screen corner |
+| `Settings/AppSettings.cs` | Settings model + JSON load/save |
+| `Settings/GameProfile.cs` | The options that can differ per game |
+| `Settings/ScreenCorner.cs` | Corner choices for the label and button (None, TopLeft, ...) |
+| `Settings/SettingsForm.cs` | Settings dialog |
+| `Settings/ProfileEditor.cs` | Editor for a set of per-game options (used for defaults and per game) |
+| `Settings/HotkeyBox.cs` | Box that captures a hotkey |
+| `Settings/StartupRegistration.cs` | Start-with-Windows registry entry |
+| `Native/Inject.cs` | Mouse input injection (SendInput) |
+| `Native/Elevation.cs` | Administrator check and elevated relaunch |
+| `Native/CursorHider.cs` | Hides the system pointer while the overlay is up |
+| `Native/Hotkey.cs` | Hotkey value and text parsing |
+| `Native/HotkeyModifiers.cs` | Ctrl/Alt/Shift/Win flags |
+| `Native/HotkeyWindow.cs` | Message-only window that owns the global hotkey |
+| `Native/NativeMethods.cs` | Win32 interop declarations |
 
 </details>
 
