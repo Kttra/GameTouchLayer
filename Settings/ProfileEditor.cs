@@ -84,6 +84,9 @@ sealed class ProfileEditor : UserControl
         Controls.Add(layout);
     }
 
+    // Deliberately returns a new snapshot of the controls on every read (callers store or clone it), so the
+    // WinForms analyzer's "cache it" advice (WFO2000) doesn't apply. Hidden from the designer, so it is never serialized.
+#pragma warning disable WFO2000
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public GameProfile Value
@@ -108,6 +111,8 @@ sealed class ProfileEditor : UserControl
             _hideCursor.Checked = value.HideCursor;
         }
     }
+
+#pragma warning restore WFO2000
 
     sealed record MonitorChoice(string Label, string Value)
     {
