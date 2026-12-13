@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 
-namespace GameTouchLayer;
+namespace GameTouchLayer.Settings;
 
 /// <summary>Adds / removes GameTouchLayer from the current user's "run at sign-in" list (HKCU, no admin needed).</summary>
 static class StartupRegistration

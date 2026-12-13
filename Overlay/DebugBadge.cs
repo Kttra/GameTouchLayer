@@ -1,6 +1,7 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
-using GameTouchLayer;
+using GameTouchLayer.Native;
+using GameTouchLayer.Settings;
 
 namespace GameTouchLayer.Overlay;
 

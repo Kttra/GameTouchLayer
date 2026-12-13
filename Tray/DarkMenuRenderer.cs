@@ -1,4 +1,4 @@
-namespace GameTouchLayer;
+namespace GameTouchLayer.Tray;
 
 /// <summary>Dark styling for the tray context menu (the menu doesn't pick up WinForms' dark mode on its own).</summary>
 sealed class DarkMenuRenderer : ToolStripProfessionalRenderer

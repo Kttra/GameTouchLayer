@@ -1,6 +1,7 @@
 using System.ComponentModel;
+using GameTouchLayer.Native;
 
-namespace GameTouchLayer;
+namespace GameTouchLayer.Settings;
 
 /// <summary>
 /// Read-only text box for choosing a hotkey. Click it (or focus it and press Space), then press any

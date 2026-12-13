@@ -1,17 +1,6 @@
-using System.Text.Json.Serialization;
+using GameTouchLayer.Settings;
 
-namespace GameTouchLayer;
-
-/// <summary>Which corner of the overlay's monitor a small on-screen element appears in. Order matches the settings dropdowns.</summary>
-[JsonConverter(typeof(JsonStringEnumConverter))]
-enum BadgePosition
-{
-    None = 0,
-    TopLeft = 1,
-    TopRight = 2,
-    BottomLeft = 3,
-    BottomRight = 4
-}
+namespace GameTouchLayer.Overlay;
 
 /// <summary>Places small windows (the app label, the toggle button) in a corner of a monitor.</summary>
 static class CornerLayout

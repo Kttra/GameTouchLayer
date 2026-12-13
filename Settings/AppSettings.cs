@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace GameTouchLayer;
+namespace GameTouchLayer.Settings;
 
 /// <summary>User settings, stored as JSON in %AppData%\GameTouchLayer\settings.json.</summary>
 sealed class AppSettings

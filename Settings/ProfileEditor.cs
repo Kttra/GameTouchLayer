@@ -1,6 +1,6 @@
 using System.ComponentModel;
 
-namespace GameTouchLayer;
+namespace GameTouchLayer.Settings;
 
 /// <summary>
 /// Editor for one <see cref="GameProfile"/> (monitor, drag distance, gestures, cursor). Used both for the

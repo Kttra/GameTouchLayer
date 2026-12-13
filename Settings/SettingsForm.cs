@@ -1,6 +1,7 @@
 using System.Diagnostics;
+using GameTouchLayer.Native;
 
-namespace GameTouchLayer;
+namespace GameTouchLayer.Settings;
 
 /// <summary>Dialog for editing the GameTouchLayer settings.</summary>
 sealed class SettingsForm : Form

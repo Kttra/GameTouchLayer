@@ -1,3 +1,7 @@
+using GameTouchLayer.Native;
+using GameTouchLayer.Settings;
+using GameTouchLayer.Tray;
+
 namespace GameTouchLayer;
 
 static class Program

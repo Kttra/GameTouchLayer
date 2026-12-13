@@ -1,7 +1,9 @@
+using GameTouchLayer.Native;
 using GameTouchLayer.Overlay;
+using GameTouchLayer.Settings;
 using System.Diagnostics;
 
-namespace GameTouchLayer;
+namespace GameTouchLayer.Tray;
 
 /// <summary>Tray icon + logic that shows the overlay only while the game is in the foreground.</summary>
 sealed class TrayContext : ApplicationContext
@@ -263,14 +265,14 @@ sealed class TrayContext : ApplicationContext
 
         if (want && !_overlay.Visible)
         {
-            _overlay.Gestures = profile.ToGestureOptions();
+            _overlay.Gestures = GestureOptions.From(profile);
             _overlay.Bounds = ResolveScreen(profile.Monitor).Bounds;
             _overlay.Show(); // WS_EX_NOACTIVATE: does not steal focus from the game
         }
         else if (want && _overlay.Visible && !_overlay.TouchActive)
         {
             // Follow the game window / settings if the target monitor or gesture options change while the overlay is up.
-            _overlay.Gestures = profile.ToGestureOptions();
+            _overlay.Gestures = GestureOptions.From(profile);
             var b = ResolveScreen(profile.Monitor).Bounds;
             if (_overlay.Bounds != b) _overlay.Bounds = b;
         }

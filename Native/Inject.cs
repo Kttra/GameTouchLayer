@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace GameTouchLayer;
+namespace GameTouchLayer.Native;
 
 /// <summary>Injects mouse input (move, left/right button, wheel) via SendInput.</summary>
 static class Inject

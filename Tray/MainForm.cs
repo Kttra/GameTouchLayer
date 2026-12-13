@@ -1,4 +1,6 @@
-namespace GameTouchLayer;
+using GameTouchLayer.Native;
+
+namespace GameTouchLayer.Tray;
 
 /// <summary>
 /// A small normal window for GameTouchLayer. By default the app only lives in the tray, but some

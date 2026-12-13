@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace GameTouchLayer;
+namespace GameTouchLayer.Native;
 
 [StructLayout(LayoutKind.Sequential)]
 struct POINT { public int X, Y; }

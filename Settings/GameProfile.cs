@@ -1,4 +1,4 @@
-namespace GameTouchLayer;
+namespace GameTouchLayer.Settings;
 
 /// <summary>
 /// The options that can differ per game: which monitor the overlay covers, how far a finger may
@@ -26,8 +26,4 @@ sealed class GameProfile
     public bool HideCursor { get; set; } = true;
 
     public GameProfile Clone() => (GameProfile)MemberwiseClone();
-
-    public GestureOptions ToGestureOptions() =>
-        new(AppSettings.ClampThreshold(DragThresholdPixels), RightClickGesture, ScrollGesture,
-            AppSettings.ClampHoldMs(RightClickHoldMs));
 }

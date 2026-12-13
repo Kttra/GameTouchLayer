@@ -1,4 +1,4 @@
-namespace GameTouchLayer;
+namespace GameTouchLayer.Native;
 
 /// <summary>
 /// Hides the Windows mouse pointer everywhere by swapping the system cursor images for a blank one,

@@ -1,5 +1,6 @@
 using System.ComponentModel;
-using GameTouchLayer;
+using GameTouchLayer.Native;
+using GameTouchLayer.Settings;
 
 namespace GameTouchLayer.Overlay;
 

@@ -1,4 +1,4 @@
-namespace GameTouchLayer;
+namespace GameTouchLayer.Native;
 
 /// <summary>Modifier flags; the values match the MOD_* constants of RegisterHotKey.</summary>
 [Flags]

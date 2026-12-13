@@ -1,10 +1,18 @@
-namespace GameTouchLayer;
+using GameTouchLayer.Native;
+using GameTouchLayer.Settings;
+
+namespace GameTouchLayer.Overlay;
 
 /// <summary>Per-game touch behavior (see <see cref="GameProfile"/>). LongPressMs is how long a finger must be held still for a right click.</summary>
 readonly record struct GestureOptions(int DragThreshold, bool RightClick, bool Scroll, int LongPressMs)
 {
     public static GestureOptions Default =>
         new(AppSettings.DefaultDragThreshold, false, false, AppSettings.DefaultRightClickHoldMs);
+
+    /// <summary>Builds the touch options for a game's profile, clamping its values to the allowed ranges.</summary>
+    public static GestureOptions From(GameProfile profile) =>
+        new(AppSettings.ClampThreshold(profile.DragThresholdPixels), profile.RightClickGesture, profile.ScrollGesture,
+            AppSettings.ClampHoldMs(profile.RightClickHoldMs));
 }
 
 /// <summary>

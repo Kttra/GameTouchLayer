@@ -1,4 +1,7 @@
-namespace GameTouchLayer;
+using GameTouchLayer.Native;
+using GameTouchLayer.Settings;
+
+namespace GameTouchLayer.Overlay;
 
 /// <summary>
 /// Small always-on-top button, shown in a corner while a configured game is in front, that you can

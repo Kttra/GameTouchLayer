@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Security.Principal;
 
-namespace GameTouchLayer;
+namespace GameTouchLayer.Native;
 
 /// <summary>Checks for / requests administrator rights. A non-elevated app can't send input to a game running as administrator.</summary>
 static class Elevation
