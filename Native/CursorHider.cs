@@ -37,13 +37,33 @@ static class CursorHider
     public static void Hide()
     {
         if (_hidden) return;
+        Apply();
+        _hidden = true;
+    }
 
+    /// <summary>
+    /// Swaps the blank cursors in again if they are currently hidden. Something outside this app (a game, a
+    /// touch/mouse input-mode switch, a settings broadcast) can reload the user's cursor scheme and bring the
+    /// white arrow back while <see cref="_hidden"/> still says hidden, so this is called after every touch.
+    /// </summary>
+    public static void Reapply()
+    {
+        if (_hidden) Apply();
+    }
+
+    static void Apply()
+    {
         foreach (uint id in SystemCursorIds)
         {
             IntPtr blank = CreateBlankCursor();
-            if (blank != IntPtr.Zero) NativeMethods.SetSystemCursor(blank, id); // the system takes ownership of the handle
+            if (blank == IntPtr.Zero)
+            {
+                System.Diagnostics.Debug.WriteLine($"CursorHider: CreateCursor failed for {id}");
+                continue;
+            }
+            if (!NativeMethods.SetSystemCursor(blank, id)) // the system takes ownership of the handle when it succeeds
+                System.Diagnostics.Debug.WriteLine($"CursorHider: SetSystemCursor failed for {id}");
         }
-        _hidden = true;
     }
 
     /// <summary>Puts the user's normal cursors back if we had hidden them.</summary>

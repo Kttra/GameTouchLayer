@@ -23,6 +23,7 @@ sealed class TouchOverlay : Form
     readonly GestureEngine _engine = new();
     bool _passThrough;
     bool _mouseDownInjected;
+    long _ignoreMouseUntil;
     readonly System.Windows.Forms.Timer _restore = new();
 
     // A layered window at alpha 0 stops receiving input, so the overlay never goes below ~1/255
@@ -76,8 +77,31 @@ sealed class TouchOverlay : Form
                 _mouseDownInjected = false;
             }
 
-            if (!_engine.Active) SetPassThrough(false);
+            if (!_engine.Active)
+            {
+                SetPassThrough(false);
+                HideStaleCursor();
+            }
         };
+    }
+
+    // While the overlay was click-through the game owned the pointer and picked its own cursor image. Once
+    // the overlay is opaque again Windows keeps showing that cursor until the mouse next moves, and a plain
+    // SetCursor from here is ignored because the cursor still belongs to the game's input queue. So: put the
+    // blank system cursors back in case they were reloaded, then wiggle the pointer one pixel and back. The
+    // moves make Windows hit-test again, hand the cursor to the overlay and send it WM_SETCURSOR, which
+    // blanks it (a move to the exact same spot can be dropped, hence the wiggle). Mouse input right after is
+    // ignored so these moves can't make the overlay step aside again.
+    void HideStaleCursor()
+    {
+        if (!HideCursor) return;
+        _ignoreMouseUntil = Environment.TickCount64 + 250;
+        CursorHider.Reapply();
+        var p = Cursor.Position;
+        int step = p.X < Bounds.Right - 1 ? 1 : -1;
+        Inject.Move(new Point(p.X + step, p.Y));
+        Inject.Move(p);
+        NativeMethods.SetCursor(IntPtr.Zero);
     }
 
     static bool IsMouseButtonDown() =>
@@ -190,6 +214,8 @@ sealed class TouchOverlay : Form
     // A real mouse landed on the overlay: step aside so the mouse keeps working.
     void OnMouse(int msg, Point pt)
     {
+        if (Environment.TickCount64 < _ignoreMouseUntil) return; // our own cursor refresh, not a real mouse
+
         bool wasOpaque = !_passThrough;
         SetPassThrough(true);
         _restore.Interval = 1000;
