@@ -363,7 +363,11 @@ sealed class TrayContext : ApplicationContext
         }
 
         bool match = _settings.Processes.Contains(name, StringComparer.OrdinalIgnoreCase);
-        if (match) { _activeProcess = name; _gameWindow = h; }
+        if (match)
+        {
+            _activeProcess = name;
+            _gameWindow = h;
+        }
         return match;
     }
 

@@ -125,7 +125,11 @@ sealed class SettingsForm : Form
 
         _list.KeyDown += (_, e) =>
         {
-            if (e.KeyCode == Keys.Delete) { RemoveSelected(); e.Handled = true; }
+            if (e.KeyCode == Keys.Delete)
+            {
+                RemoveSelected();
+                e.Handled = true;
+            }
         };
         _list.SelectedIndexChanged += (_, _) => OnSelectionChanged();
         _customize.CheckedChanged += (_, _) => OnCustomizeChanged();
