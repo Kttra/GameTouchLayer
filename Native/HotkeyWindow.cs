@@ -24,7 +24,10 @@ sealed class HotkeyWindow : NativeWindow, IDisposable
     public bool Register(Hotkey? hotkey)
     {
         Unregister();
-        if (hotkey is not { } hk) return true;
+        if (hotkey is not { } hk)
+        {
+            return true;
+        }
 
         _registered = NativeMethods.RegisterHotKey(Handle, HotkeyId, (uint)hk.Modifiers | MOD_NOREPEAT, (uint)hk.Key);
         return _registered;
@@ -32,7 +35,11 @@ sealed class HotkeyWindow : NativeWindow, IDisposable
 
     public void Unregister()
     {
-        if (!_registered) return;
+        if (!_registered)
+        {
+            return;
+        }
+
         NativeMethods.UnregisterHotKey(Handle, HotkeyId);
         _registered = false;
     }

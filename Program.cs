@@ -35,14 +35,19 @@ static class Program
             {
                 owned = true; // the previous instance died without releasing it; we own it now
             }
-            if (!owned) return; // already running
+            if (!owned)
+            {
+                return; // already running
+            }
 
             try
             {
                 // "Always run as administrator": restart elevated (UAC prompt). If the prompt is declined, carry on normally.
                 var settings = AppSettings.Load();
                 if (settings.RunAsAdministrator && !Elevation.IsElevated() && Elevation.RelaunchElevated())
+                {
                     return;
+                }
 
                 Application.SetHighDpiMode(HighDpiMode.PerMonitorV2); // need physical pixels
                 Application.SetColorMode(SystemColorMode.Dark);

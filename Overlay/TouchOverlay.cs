@@ -86,7 +86,11 @@ sealed class TouchOverlay : Form
     // Mouse input is ignored briefly so the wiggle doesn't make the overlay step aside.
     void HideStaleCursor()
     {
-        if (!HideCursor) return;
+        if (!HideCursor)
+        {
+            return;
+        }
+
         _ignoreMouseUntil = Environment.TickCount64 + 250;
         CursorHider.Reapply();
         var p = Cursor.Position;
@@ -170,11 +174,23 @@ sealed class TouchOverlay : Form
             return;
         }
 
-        if (!NativeMethods.GetPointerInfo((uint)id, out var pi)) return;
+        if (!NativeMethods.GetPointerInfo((uint)id, out var pi))
+        {
+            return;
+        }
+
         var pt = new Point(pi.ptPixelLocation.X, pi.ptPixelLocation.Y);
 
-        if (pi.pointerType == PT_MOUSE) { OnMouse(msg, pt); return; }
-        if (pi.pointerType != PT_TOUCH && pi.pointerType != PT_PEN) return;
+        if (pi.pointerType == PT_MOUSE)
+        {
+            OnMouse(msg, pt);
+            return;
+        }
+
+        if (pi.pointerType != PT_TOUCH && pi.pointerType != PT_PEN)
+        {
+            return;
+        }
 
         switch (msg)
         {
@@ -204,7 +220,10 @@ sealed class TouchOverlay : Form
     // A real mouse landed on the overlay: step aside so the mouse keeps working.
     void OnMouse(int msg, Point pt)
     {
-        if (Environment.TickCount64 < _ignoreMouseUntil) return; // our own cursor refresh, not a real mouse
+        if (Environment.TickCount64 < _ignoreMouseUntil)
+        {
+            return; // our own cursor refresh, not a real mouse
+        }
 
         bool wasOpaque = !_passThrough;
         SetPassThrough(true);
@@ -227,7 +246,11 @@ sealed class TouchOverlay : Form
 
     void SetPassThrough(bool on)
     {
-        if (!IsHandleCreated || _passThrough == on) return;
+        if (!IsHandleCreated || _passThrough == on)
+        {
+            return;
+        }
+
         int ex = NativeMethods.GetWindowLong(Handle, NativeMethods.GWL_EXSTYLE);
         ex = on ? ex | NativeMethods.WS_EX_TRANSPARENT : ex & ~NativeMethods.WS_EX_TRANSPARENT;
         NativeMethods.SetWindowLong(Handle, NativeMethods.GWL_EXSTYLE, ex);

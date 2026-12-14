@@ -24,7 +24,9 @@ static class Elevation
         string? exe = Environment.ProcessPath;
         if (string.IsNullOrEmpty(exe)
             || string.Equals(Path.GetFileNameWithoutExtension(exe), "dotnet", StringComparison.OrdinalIgnoreCase))
+        {
             return false;
+        }
 
         try
         {

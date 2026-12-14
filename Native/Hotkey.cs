@@ -6,10 +6,26 @@ readonly record struct Hotkey(Keys Key, HotkeyModifiers Modifiers)
     public override string ToString()
     {
         var parts = new List<string>();
-        if (Modifiers.HasFlag(HotkeyModifiers.Control)) parts.Add("Ctrl");
-        if (Modifiers.HasFlag(HotkeyModifiers.Alt)) parts.Add("Alt");
-        if (Modifiers.HasFlag(HotkeyModifiers.Shift)) parts.Add("Shift");
-        if (Modifiers.HasFlag(HotkeyModifiers.Win)) parts.Add("Win");
+        if (Modifiers.HasFlag(HotkeyModifiers.Control))
+        {
+            parts.Add("Ctrl");
+        }
+
+        if (Modifiers.HasFlag(HotkeyModifiers.Alt))
+        {
+            parts.Add("Alt");
+        }
+
+        if (Modifiers.HasFlag(HotkeyModifiers.Shift))
+        {
+            parts.Add("Shift");
+        }
+
+        if (Modifiers.HasFlag(HotkeyModifiers.Win))
+        {
+            parts.Add("Win");
+        }
+
         parts.Add(KeyName(Key));
         return string.Join("+", parts);
     }
@@ -24,7 +40,10 @@ readonly record struct Hotkey(Keys Key, HotkeyModifiers Modifiers)
     public static bool TryParse(string? text, out Hotkey hotkey)
     {
         hotkey = default;
-        if (string.IsNullOrWhiteSpace(text)) return false;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
 
         var mods = HotkeyModifiers.None;
         Keys? key = null;
@@ -38,13 +57,21 @@ readonly record struct Hotkey(Keys Key, HotkeyModifiers Modifiers)
                 case "shift": mods |= HotkeyModifiers.Shift; break;
                 case "win": mods |= HotkeyModifiers.Win; break;
                 default:
-                    if (key != null || !TryParseKey(raw, out var parsed)) return false;
+                    if (key != null || !TryParseKey(raw, out var parsed))
+                    {
+                        return false;
+                    }
+
                     key = parsed;
                     break;
             }
         }
 
-        if (key is not { } finalKey) return false;
+        if (key is not { } finalKey)
+        {
+            return false;
+        }
+
         hotkey = new Hotkey(finalKey, mods);
         return true;
     }
@@ -60,10 +87,25 @@ readonly record struct Hotkey(Keys Key, HotkeyModifiers Modifiers)
         }
 
         // Bare numbers and comma lists would otherwise parse as raw key codes / combined flags.
-        if (s.All(char.IsDigit) || s.Contains(',')) return false;
-        if (!Enum.TryParse<Keys>(s, ignoreCase: true, out var parsed)) return false;
-        if (parsed is Keys.None or Keys.ControlKey or Keys.ShiftKey or Keys.Menu or Keys.LWin or Keys.RWin) return false;
-        if ((parsed & Keys.Modifiers) != 0) return false;
+        if (s.All(char.IsDigit) || s.Contains(','))
+        {
+            return false;
+        }
+
+        if (!Enum.TryParse<Keys>(s, ignoreCase: true, out var parsed))
+        {
+            return false;
+        }
+
+        if (parsed is Keys.None or Keys.ControlKey or Keys.ShiftKey or Keys.Menu or Keys.LWin or Keys.RWin)
+        {
+            return false;
+        }
+
+        if ((parsed & Keys.Modifiers) != 0)
+        {
+            return false;
+        }
 
         key = parsed;
         return true;

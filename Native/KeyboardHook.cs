@@ -46,7 +46,11 @@ sealed class KeyboardHook : IDisposable
         set
         {
             _active = value;
-            if (value) _capturedKey = 0;
+            if (value)
+            {
+                _capturedKey = 0;
+            }
+
             _heldMods = _seededMods = value ? SeedHeldModifiers() : HotkeyModifiers.None;
         }
     }
@@ -64,10 +68,26 @@ sealed class KeyboardHook : IDisposable
     static HotkeyModifiers SeedHeldModifiers()
     {
         var mods = HotkeyModifiers.None;
-        if (IsDown(NativeMethods.VK_CONTROL)) mods |= HotkeyModifiers.Control;
-        if (IsDown(NativeMethods.VK_MENU)) mods |= HotkeyModifiers.Alt;
-        if (IsDown(NativeMethods.VK_SHIFT)) mods |= HotkeyModifiers.Shift;
-        if (IsDown(NativeMethods.VK_LWIN) || IsDown(NativeMethods.VK_RWIN)) mods |= HotkeyModifiers.Win;
+        if (IsDown(NativeMethods.VK_CONTROL))
+        {
+            mods |= HotkeyModifiers.Control;
+        }
+
+        if (IsDown(NativeMethods.VK_MENU))
+        {
+            mods |= HotkeyModifiers.Alt;
+        }
+
+        if (IsDown(NativeMethods.VK_SHIFT))
+        {
+            mods |= HotkeyModifiers.Shift;
+        }
+
+        if (IsDown(NativeMethods.VK_LWIN) || IsDown(NativeMethods.VK_RWIN))
+        {
+            mods |= HotkeyModifiers.Win;
+        }
+
         return mods;
     }
 
@@ -82,7 +102,10 @@ sealed class KeyboardHook : IDisposable
 
     IntPtr Callback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode < 0) return NativeMethods.CallNextHookEx(_hook, nCode, wParam, lParam);
+        if (nCode < 0)
+        {
+            return NativeMethods.CallNextHookEx(_hook, nCode, wParam, lParam);
+        }
 
         var info = Marshal.PtrToStructure<NativeMethods.KBDLLHOOKSTRUCT>(lParam);
         int msg = wParam.ToInt32();
@@ -91,11 +114,18 @@ sealed class KeyboardHook : IDisposable
         // Recording just ended on this key: keep swallowing its auto-repeats and its key-up.
         if (_capturedKey != 0 && info.vkCode == _capturedKey)
         {
-            if (!down) _capturedKey = 0;
+            if (!down)
+            {
+                _capturedKey = 0;
+            }
+
             return new IntPtr(1);
         }
 
-        if (!_active) return NativeMethods.CallNextHookEx(_hook, nCode, wParam, lParam);
+        if (!_active)
+        {
+            return NativeMethods.CallNextHookEx(_hook, nCode, wParam, lParam);
+        }
 
         if (IsModifier(info.vkCode))
         {
@@ -133,6 +163,8 @@ sealed class KeyboardHook : IDisposable
     public void Dispose()
     {
         if (_hook != IntPtr.Zero)
+        {
             NativeMethods.UnhookWindowsHookEx(_hook);
+        }
     }
 }

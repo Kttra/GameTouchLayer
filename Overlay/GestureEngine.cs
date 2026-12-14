@@ -65,7 +65,10 @@ sealed class GestureEngine : IDisposable
         {
             _release.Stop();
             FlushPendingUp();
-            if (_mode == Mode.Idle) Ended?.Invoke();
+            if (_mode == Mode.Idle)
+            {
+                Ended?.Invoke();
+            }
         };
     }
 
@@ -112,14 +115,30 @@ sealed class GestureEngine : IDisposable
         switch (_mode)
         {
             case Mode.Left:
-                if (id != _id1) return;
+                if (id != _id1)
+                {
+                    return;
+                }
+
                 _last1 = pt;
-                if (!_dragging && Distance(pt, _down1) > _opts.DragThreshold) _dragging = true;
-                if (_dragging) Inject.Move(pt);
+                if (!_dragging && Distance(pt, _down1) > _opts.DragThreshold)
+                {
+                    _dragging = true;
+                }
+
+                if (_dragging)
+                {
+                    Inject.Move(pt);
+                }
+
                 break;
 
             case Mode.Undecided:
-                if (id != _id1) return;
+                if (id != _id1)
+                {
+                    return;
+                }
+
                 _last1 = pt;
                 if (Distance(pt, _down1) > _opts.DragThreshold)
                 {
@@ -131,9 +150,19 @@ sealed class GestureEngine : IDisposable
                 break;
 
             case Mode.Scrolling:
-                if (id == _id1) _last1 = pt;
-                else if (id == _id2) _last2 = pt;
-                else return;
+                if (id == _id1)
+                {
+                    _last1 = pt;
+                }
+                else if (id == _id2)
+                {
+                    _last2 = pt;
+                }
+                else
+                {
+                    return;
+                }
+
                 ScrollToCentroid();
                 break;
         }
@@ -144,13 +173,21 @@ sealed class GestureEngine : IDisposable
         switch (_mode)
         {
             case Mode.Left:
-                if (id != _id1) return;
+                if (id != _id1)
+                {
+                    return;
+                }
+
                 _last1 = pt;
                 ReleaseLeft(_dragging ? pt : _down1);
                 break;
 
             case Mode.Undecided:
-                if (id != _id1) return;
+                if (id != _id1)
+                {
+                    return;
+                }
+
                 _hold.Stop();
                 Inject.LeftDown(_down1); // a tap: press now, release a moment later
                 SchedulePendingUp(PendingUp.Left, _down1);
@@ -158,7 +195,11 @@ sealed class GestureEngine : IDisposable
                 break;
 
             case Mode.RightDone:
-                if (id == _id1) Finish();
+                if (id == _id1)
+                {
+                    Finish();
+                }
+
                 break;
 
             case Mode.Scrolling:
@@ -166,7 +207,11 @@ sealed class GestureEngine : IDisposable
                 break;
 
             case Mode.Ignoring:
-                if (id == _id1) Finish();
+                if (id == _id1)
+                {
+                    Finish();
+                }
+
                 break;
         }
     }
@@ -177,7 +222,11 @@ sealed class GestureEngine : IDisposable
         switch (_mode)
         {
             case Mode.Left:
-                if (id == _id1) ReleaseLeft(_dragging ? _last1 : _down1);
+                if (id == _id1)
+                {
+                    ReleaseLeft(_dragging ? _last1 : _down1);
+                }
+
                 break;
 
             case Mode.Undecided:
@@ -215,13 +264,19 @@ sealed class GestureEngine : IDisposable
         _mode = Mode.Idle;
         _id1 = _id2 = -1;
         _dragging = false;
-        if (_pendingUp == PendingUp.None) Ended?.Invoke();
+        if (_pendingUp == PendingUp.None)
+        {
+            Ended?.Invoke();
+        }
     }
 
     void OnHold()
     {
         _hold.Stop();
-        if (_mode != Mode.Undecided) return;
+        if (_mode != Mode.Undecided)
+        {
+            return;
+        }
 
         if (_opts.RightClick)
         {
@@ -248,10 +303,21 @@ sealed class GestureEngine : IDisposable
 
     void FlushPendingUp()
     {
-        if (_pendingUp == PendingUp.None) return;
+        if (_pendingUp == PendingUp.None)
+        {
+            return;
+        }
+
         _release.Stop();
-        if (_pendingUp == PendingUp.Left) Inject.LeftUp(_pendingPt);
-        else Inject.RightUp(_pendingPt);
+        if (_pendingUp == PendingUp.Left)
+        {
+            Inject.LeftUp(_pendingPt);
+        }
+        else
+        {
+            Inject.RightUp(_pendingPt);
+        }
+
         _pendingUp = PendingUp.None;
     }
 
@@ -292,7 +358,11 @@ sealed class GestureEngine : IDisposable
     // When either scrolling finger lifts, scrolling ends; the other finger is ignored until it lifts too.
     void EndScrollFinger(int id)
     {
-        if (id != _id1 && id != _id2) return;
+        if (id != _id1 && id != _id2)
+        {
+            return;
+        }
+
         _id1 = id == _id1 ? _id2 : _id1;
         _id2 = -1;
         _mode = Mode.Ignoring;

@@ -23,13 +23,23 @@ static class CursorHider
     /// <summary>Hides (true) or restores (false) the pointer. Safe to call repeatedly.</summary>
     public static void Set(bool hidden)
     {
-        if (hidden) Hide();
-        else Restore();
+        if (hidden)
+        {
+            Hide();
+        }
+        else
+        {
+            Restore();
+        }
     }
 
     public static void Hide()
     {
-        if (_hidden) return;
+        if (_hidden)
+        {
+            return;
+        }
+
         Apply();
         _hidden = true;
     }
@@ -37,7 +47,10 @@ static class CursorHider
     /// <summary>Re-applies the blank cursors if hidden; something may have reloaded the cursor scheme.</summary>
     public static void Reapply()
     {
-        if (_hidden) Apply();
+        if (_hidden)
+        {
+            Apply();
+        }
     }
 
     static void Apply()
@@ -51,14 +64,20 @@ static class CursorHider
                 continue;
             }
             if (!NativeMethods.SetSystemCursor(blank, id)) // the system takes ownership of the handle when it succeeds
+            {
                 System.Diagnostics.Debug.WriteLine($"CursorHider: SetSystemCursor failed for {id}");
+            }
         }
     }
 
     /// <summary>Puts the user's normal cursors back if we had hidden them.</summary>
     public static void Restore()
     {
-        if (!_hidden) return;
+        if (!_hidden)
+        {
+            return;
+        }
+
         ForceRestore();
     }
 
