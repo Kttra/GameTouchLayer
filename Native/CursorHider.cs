@@ -1,16 +1,14 @@
 namespace GameTouchLayer.Native;
 
 /// <summary>
-/// Hides the Windows pointer by swapping the system cursors for a blank one. Needed because the overlay
-/// steps aside during a touch, so the game decides what the pointer looks like. Cursors a game draws
-/// itself are not affected. <see cref="ForceRestore"/> runs at launch in case a killed copy left it hidden.
+/// Hides the Windows pointer by swapping the system cursors for a blank one. Cursors a game draws itself
+/// are unaffected. <see cref="ForceRestore"/> runs at launch in case a killed copy left it hidden.
 /// </summary>
 static class CursorHider
 {
     const uint SPI_SETCURSORS = 0x0057;
 
-    // OCR_* ids of the standard system cursors: normal, I-beam, wait, cross, up arrow, the four sizing
-    // arrows, size-all, "no", hand and app-starting.
+    // OCR_* ids of the standard system cursors.
     static readonly uint[] SystemCursorIds =
     {
         32512, 32513, 32514, 32515, 32516,

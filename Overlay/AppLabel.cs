@@ -6,13 +6,13 @@ using GameTouchLayer.Settings;
 namespace GameTouchLayer.Overlay;
 
 /// <summary>
-/// Small click-through label in a screen corner while a configured game is in front. It is its own window
-/// drawn with per-pixel alpha, so the box can be see-through while the text stays solid.
+/// Small click-through label in a screen corner while a configured game is in front. Drawn with
+/// per-pixel alpha, so the box can be see-through while the text stays solid.
 /// </summary>
 sealed class AppLabel : CornerWindow
 {
     string _text = "";
-    int _boxOpacityPercent = AppSettings.DefaultAppNameBoxOpacity;
+    int _boxOpacityPercent = AppSettings.DefaultAppLabelBoxOpacity;
     bool _dirty = true;
     uint _renderedDpi;   // the DPI the current bitmap was drawn for
 
@@ -21,7 +21,7 @@ sealed class AppLabel : CornerWindow
     ScreenCorner _corner;
     int _edgeOffset;
 
-    // Layered (drawn with per-pixel alpha) and click-through, so it can't interfere with touch or the game.
+    // Layered (per-pixel alpha) and click-through, so it can't interfere with touch or the game.
     protected override int ExtraExStyle => NativeMethods.WS_EX_LAYERED | NativeMethods.WS_EX_TRANSPARENT;
 
     /// <summary>How opaque the black box behind the text is, 0-100 (%). The text is always fully opaque.</summary>

@@ -20,8 +20,8 @@ sealed class AppSettings
     public const int MaxRightClickHoldMs = 2000;
 
     public const int DefaultToggleButtonOpacity = 60;
-    public const int DefaultAppNameBoxOpacity = 10;
-    public const int MinToggleButtonOpacity = 10; // below this the button is hard to see (and a fully transparent window can't be clicked)
+    public const int DefaultAppLabelBoxOpacity = 10;
+    public const int MinToggleButtonOpacity = 10; // lower is hard to see, and a fully transparent window can't be clicked
 
     public const string MonitorPrimary = "primary";
     public const string MonitorGame = "game";
@@ -42,7 +42,7 @@ sealed class AppSettings
     /// <summary>Restart elevated (UAC prompt) so input can be sent to games that run as administrator.</summary>
     public bool RunAsAdministrator { get; set; } = false;
 
-    /// <summary>Off: show a window at launch (some launchers, e.g. Winhanced, need one). On: start hidden in the tray.</summary>
+    /// <summary>Off: show a window at launch (some launchers need one). On: start hidden in the tray.</summary>
     public bool StartMinimized { get; set; } = false;
 
     /// <summary>Keep the GameTouchLayer window and the Settings window above other windows. Off by default.</summary>
@@ -57,11 +57,11 @@ sealed class AppSettings
     /// <summary>Overlay opacity, 0-100 (%). 0 = invisible (the overlay still receives touch).</summary>
     public double OverlayOpacityPercent { get; set; } = 0;
 
-    /// <summary>Where to show the app name (and active game) label while a configured game is in front. None = hidden.</summary>
-    public ScreenCorner AppNamePosition { get; set; } = ScreenCorner.TopRight;
+    /// <summary>Corner for the app label shown while a game is in front. None = hidden.</summary>
+    public ScreenCorner AppLabelPosition { get; set; } = ScreenCorner.TopRight;
 
-    /// <summary>How opaque the black box behind the app label is, in percent (0-100). The text stays solid.</summary>
-    public int AppNameBoxOpacityPercent { get; set; } = DefaultAppNameBoxOpacity;
+    /// <summary>Opacity of the black box behind the app label, 0-100 (%). The text stays solid.</summary>
+    public int AppLabelBoxOpacityPercent { get; set; } = DefaultAppLabelBoxOpacity;
 
     /// <summary>Corner for the on-screen toggle button. None = hidden. In a shared corner the app label sits above it.</summary>
     public ScreenCorner ToggleButtonPosition { get; set; } = ScreenCorner.TopRight;
@@ -105,7 +105,7 @@ sealed class AppSettings
     {
         var names = new List<string> { "GameTouchLayer" };
 
-        // Also covers a renamed exe; skipped under `dotnet GameTouchLayer.dll`, where the process is just "dotnet".
+        // Also covers a renamed exe; skipped under `dotnet GameTouchLayer.dll` (the process is "dotnet").
         string current = Path.GetFileNameWithoutExtension(Environment.ProcessPath ?? "");
         if (current.Length > 0
             && !current.Equals("dotnet", StringComparison.OrdinalIgnoreCase)
@@ -138,7 +138,7 @@ sealed class AppSettings
         Processes = Clean(Processes);
         OverlayOpacityPercent = ClampPercent(OverlayOpacityPercent);
         ToggleButtonOpacityPercent = ClampToggleOpacity(ToggleButtonOpacityPercent);
-        AppNameBoxOpacityPercent = ClampBoxOpacity(AppNameBoxOpacityPercent);
+        AppLabelBoxOpacityPercent = ClampBoxOpacity(AppLabelBoxOpacityPercent);
         ToggleHotkey ??= "";
 
         Defaults ??= new GameProfile();
@@ -167,7 +167,7 @@ sealed class AppSettings
         GameOverrides = cleaned;
     }
 
-    /// <summary>Set when settings.json couldn't be read: the file is moved aside, defaults are used, and the tray shows this once.</summary>
+    /// <summary>Set when settings.json couldn't be read: it is moved aside, defaults are used, and the tray shows this once.</summary>
     public static string? LoadProblem { get; private set; }
 
     public static AppSettings Load()

@@ -4,8 +4,7 @@ namespace GameTouchLayer.Native;
 
 /// <summary>
 /// Low-level keyboard hook. While <see cref="Active"/> is on, every key is swallowed so system shortcuts
-/// (Win+L, Win+E, …) can't fire while listening; key-downs go to <see cref="KeyDown"/>.
-/// Ctrl+Alt+Del can't be blocked.
+/// can't fire while listening; key-downs go to <see cref="KeyDown"/>. Ctrl+Alt+Del can't be blocked.
 /// </summary>
 sealed class KeyboardHook : IDisposable
 {
@@ -13,7 +12,7 @@ sealed class KeyboardHook : IDisposable
     readonly IntPtr _hook;
     bool _active;
 
-    // Tracked here because swallowed keys never reach Windows, so GetAsyncKeyState can't be trusted.
+    // Tracked here: swallowed keys never reach Windows, so GetAsyncKeyState can't be trusted.
     HotkeyModifiers _heldMods;
 
     // Modifiers held before listening began; their key-ups must reach Windows or they'd stay stuck.

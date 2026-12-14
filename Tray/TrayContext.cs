@@ -90,7 +90,7 @@ sealed class TrayContext : ApplicationContext
         }
 
         _toggleButton.SetOpacityPercent(_settings.ToggleButtonOpacityPercent);
-        _appLabel.SetBoxOpacityPercent(_settings.AppNameBoxOpacityPercent);
+        _appLabel.SetBoxOpacityPercent(_settings.AppLabelBoxOpacityPercent);
         _poll.Tick += (_, _) => UpdateOverlay();
         _overlay.ApplySettings(_settings);
         _poll.Start();
@@ -163,7 +163,7 @@ sealed class TrayContext : ApplicationContext
         ApplyHotkey(dlg.Visible ? dlg : null); // anchor the popup to the dialog when it's still open
         ApplyStartWithWindows();
         _toggleButton.SetOpacityPercent(_settings.ToggleButtonOpacityPercent);
-        _appLabel.SetBoxOpacityPercent(_settings.AppNameBoxOpacityPercent);
+        _appLabel.SetBoxOpacityPercent(_settings.AppLabelBoxOpacityPercent);
 
         _main.SetAlwaysOnTop(_settings.MainWindowAlwaysOnTop);
 
@@ -306,21 +306,21 @@ sealed class TrayContext : ApplicationContext
         }
     }
 
-    // The app label shows whenever a configured game is in front (even while routing is off) unless its setting is Hidden.
-    bool AppLabelWanted => _gameInForeground && _settings.AppNamePosition != ScreenCorner.None;
+    // The app label shows whenever a configured game is in front (even while routing is off) unless Hidden.
+    bool AppLabelWanted => _gameInForeground && _settings.AppLabelPosition != ScreenCorner.None;
 
-    // Shown whenever a configured game is in front, even while routing is off, unless Hidden.
+    // Shown whenever a configured game is in front (even while routing is off) unless Hidden.
     bool ToggleWanted => _gameInForeground && _settings.ToggleButtonPosition != ScreenCorner.None;
 
     // Both in the same corner: the label goes above the button.
-    bool Stacked => AppLabelWanted && ToggleWanted && _settings.AppNamePosition == _settings.ToggleButtonPosition;
+    bool Stacked => AppLabelWanted && ToggleWanted && _settings.AppLabelPosition == _settings.ToggleButtonPosition;
 
     // App label: shows the app name plus the configured game currently being bridged.
     void UpdateAppLabel()
     {
         if (AppLabelWanted)
         {
-            var position = _settings.AppNamePosition;
+            var position = _settings.AppLabelPosition;
             string text = _activeProcess.Length > 0 ? $"GameTouchLayer: {_activeProcess}" : "GameTouchLayer";
             var screen = ResolveScreen(_settings.ResolveProfile(_activeProcess).Monitor);
 

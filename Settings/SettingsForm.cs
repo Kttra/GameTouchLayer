@@ -50,7 +50,7 @@ sealed class SettingsForm : Form
         Increment = 1,
         Width = 70
     };
-    readonly ComboBox _appNamePosition = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 160 };
+    readonly ComboBox _appLabelPosition = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 160 };
     readonly NumericUpDown _labelOpacity = new()
     {
         Minimum = 0,
@@ -79,7 +79,7 @@ sealed class SettingsForm : Form
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        TopMost = current.MainWindowAlwaysOnTop; // follows the "Always on top" setting (also applies to the main window)
+        TopMost = current.MainWindowAlwaysOnTop; // also applies to the main window
         ClientSize = new Size(860, 725);
         Padding = new Padding(12);
 
@@ -103,9 +103,9 @@ sealed class SettingsForm : Form
         _hotkey.Value = Hotkey.TryParse(current.ToggleHotkey, out var hk) ? hk : null;
         _opacity.Value = (decimal)AppSettings.ClampPercent(current.OverlayOpacityPercent);
         // Order must match the ScreenCorner enum values.
-        _appNamePosition.Items.AddRange(CornerChoices);
-        _appNamePosition.SelectedIndex = Math.Clamp((int)current.AppNamePosition, 0, _appNamePosition.Items.Count - 1);
-        _labelOpacity.Value = AppSettings.ClampBoxOpacity(current.AppNameBoxOpacityPercent);
+        _appLabelPosition.Items.AddRange(CornerChoices);
+        _appLabelPosition.SelectedIndex = Math.Clamp((int)current.AppLabelPosition, 0, _appLabelPosition.Items.Count - 1);
+        _labelOpacity.Value = AppSettings.ClampBoxOpacity(current.AppLabelBoxOpacityPercent);
         _toggleButtonPosition.Items.AddRange(CornerChoices);
         _toggleButtonPosition.SelectedIndex = Math.Clamp((int)current.ToggleButtonPosition, 0, _toggleButtonPosition.Items.Count - 1);
         _toggleOpacity.Value = AppSettings.ClampToggleOpacity(current.ToggleButtonOpacityPercent);
@@ -238,7 +238,7 @@ sealed class SettingsForm : Form
         toggleRow.Controls.Add(Hint("Tap it in-game to turn touch on or off"));
 
         var labelRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
-        labelRow.Controls.Add(_appNamePosition);
+        labelRow.Controls.Add(_appLabelPosition);
         labelRow.Controls.Add(new Label
         {
             Text = "Box opacity (%):",
@@ -325,7 +325,7 @@ sealed class SettingsForm : Form
         Margin = new Padding(8, 6, 0, 0)
     };
 
-    /// <summary>Shows <paramref name="hotkey"/> in the toggle hotkey box (used to put the previous one back when Windows rejects a new one).</summary>
+    /// <summary>Shows <paramref name="hotkey"/> in the hotkey box (puts the previous one back when Windows rejects a new one).</summary>
     public void ShowToggleHotkey(Hotkey? hotkey) => _hotkey.Value = hotkey;
 
     /// <summary>Copies the dialog's values into <paramref name="settings"/> (call after Apply or Save).</summary>
@@ -345,8 +345,8 @@ sealed class SettingsForm : Form
         settings.MainWindowAlwaysOnTop = _alwaysOnTop.Checked;
         settings.ToggleHotkey = _hotkey.Value is { } hk ? hk.ToString() : "";
         settings.OverlayOpacityPercent = (double)_opacity.Value;
-        settings.AppNamePosition = (ScreenCorner)Math.Max(0, _appNamePosition.SelectedIndex);
-        settings.AppNameBoxOpacityPercent = (int)_labelOpacity.Value;
+        settings.AppLabelPosition = (ScreenCorner)Math.Max(0, _appLabelPosition.SelectedIndex);
+        settings.AppLabelBoxOpacityPercent = (int)_labelOpacity.Value;
         settings.ToggleButtonPosition = (ScreenCorner)Math.Max(0, _toggleButtonPosition.SelectedIndex);
         settings.ToggleButtonOpacityPercent = (int)_toggleOpacity.Value;
     }

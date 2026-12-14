@@ -70,9 +70,8 @@ sealed class TouchOverlay : NoActivateWindow
         };
     }
 
-    // After a touch the game still owns the cursor, and SetCursor alone is ignored. Re-apply the blank
-    // cursors and wiggle the pointer 1px so Windows re-hit-tests and sends the overlay WM_SETCURSOR.
-    // Mouse input is ignored briefly so the wiggle doesn't make the overlay step aside.
+    // The game owns the cursor after a touch, so re-apply the blank cursors and nudge the pointer 1px to
+    // make Windows send the overlay WM_SETCURSOR. Mouse input is ignored briefly so the nudge is harmless.
     void HideStaleCursor()
     {
         if (!HideCursor)

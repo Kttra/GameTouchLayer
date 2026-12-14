@@ -5,9 +5,8 @@ using GameTouchLayer.Settings;
 namespace GameTouchLayer.Overlay;
 
 /// <summary>
-/// Toast shown when the toggle hotkey switches touch routing, in the top-right of the cursor's monitor.
-/// It replaces the tray balloon, which the shell delays or swallows. The window is reused, so toasts never
-/// stack, and it is click-through so it can't steal touches or focus from the game.
+/// Toast shown when the toggle hotkey switches touch routing. It replaces the tray balloon, which the
+/// shell delays or swallows. The window is reused, so toasts never stack, and it is click-through.
 /// </summary>
 sealed class NotificationTag : CornerWindow
 {
@@ -52,8 +51,7 @@ sealed class NotificationTag : CornerWindow
         // Roughly a Windows toast at 100% scaling; AutoScaleMode.Dpi scales it with the display.
         ClientSize = new Size(320, 96);
         BackColor = Bg;
-        // WS_EX_TRANSPARENT only works on layered windows, and WinForms makes a window layered when
-        // opacity < 1; 0.99 looks identical.
+        // Click-through needs a layered window; opacity < 1 makes it one, and 0.99 looks identical.
         Opacity = 0.99;
         _hide.Tick += (_, _) =>
         {
@@ -65,7 +63,7 @@ sealed class NotificationTag : CornerWindow
         Controls.Add(_body);
     }
 
-    // Tool window, never activated and click-through, so it can't interfere with touch or the game.
+    // Tool window, never activated and click-through.
     protected override int ExtraExStyle => NativeMethods.WS_EX_TRANSPARENT;
 
     /// <summary>Shows (or updates) the toast for the current routing state; it hides itself after a moment.</summary>

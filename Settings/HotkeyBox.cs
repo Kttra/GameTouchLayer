@@ -14,10 +14,10 @@ sealed class HotkeyBox : TextBox
     Hotkey? _value;
     bool _recording;
 
-    // Swallows keys while recording so system shortcuts don't fire. Created on first use so the designer never installs one.
+    // Blocks keys while recording. Created on first use so the designer never installs one.
     KeyboardHook? _hook;
 
-    // Safety net: recording blocks the whole keyboard, so it never lasts longer than this.
+    // Safety net: recording blocks the whole keyboard, so it stops after this long.
     readonly Timer _timeout = new() { Interval = 8000 };
 
     public HotkeyBox()
@@ -96,7 +96,7 @@ sealed class HotkeyBox : TextBox
         StopRecording(); // clicked or tabbed away: cancel
     }
 
-    // Leave isn't raised when the whole window is deactivated; without this the hook would keep blocking the keyboard.
+    // Leave doesn't fire when the whole window is deactivated; without this the hook would keep blocking keys.
     protected override void OnLostFocus(EventArgs e)
     {
         base.OnLostFocus(e);
