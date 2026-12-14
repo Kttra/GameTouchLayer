@@ -33,7 +33,11 @@ Run the app and it sits in the system tray. Right click the tray icon for:
 - **Settings:** edit the games, defaults, per-game options, and general options.
 - **Exit:** quit.
 
-The settings dialog and tray menu use a dark theme. The dialog relies on WinForms' built-in dark mode, which .NET still marks as experimental, so some controls may look slightly off.
+I created this project to make Persona 5: The Phantom X (P5X) playable on touchscreen devices running Windows. Since the PC version doesn't support touch input properly, this utility bridges the gap by translating touchscreen interactions into mouse input through an invisible overlay. While originally developed for P5X, the project may be useful for other games or apps with similar limitations. Here's a demonstration of the utility running with Persona 5: The Phantom X
+
+<video src="Media/app_demo.mp4" controls width="100%"></video>
+
+The video first demonstrates how touchscreen input behaves with GameTouchLayer disabled (I press on the screen several times and it does not count as a press). Then, I enable GameTouchLayer which allows the taps to register as regular mouse clicks. Later, I switch between controller and touchscreen input to show that GameTouchLayer does not interfere with the game's focus.
 
 ### Settings
 
@@ -66,19 +70,17 @@ Games are matched by **process name** — the executable's name without `.exe`, 
 | Enable toggle button | Top right corner | `Touch: ON/OFF` button in the chosen corner while a game is in front; opacity 10-100%, default 60. Set to `Hidden` to disable. |
 | Show active app label | Top right corner | Label such as `GameTouchLayer: P5X` in the chosen corner; box opacity 0-100%, default 10 (text stays solid). Set to `Hidden` to disable. |
 
-*Start with Windows* and *Always run as administrator* need the built `GameTouchLayer.exe`, not `dotnet run`.
-
 #### Toggle hotkey
 
 **Setting it:** click the hotkey box (or focus it and press Space), then press the key or combination you want. A plain key such as `F10` or a letter works, as does anything with Ctrl, Alt, Shift or Win. **Clear** removes it.
 
 While the box says "Press any key...", GameTouchLayer blocks the whole keyboard so Windows shortcuts (such as Win+L) don't fire while you record. Clicking elsewhere cancels without changing the hotkey, and recording stops by itself after 8 seconds. Ctrl+Alt+Del is the one combination that can't be captured.
 
-**Using it:** the hotkey is global, so a key without Ctrl/Alt/Shift is blocked in every other app while GameTouchLayer is running; pick a combination carefully. If Windows rejects it (another app already uses it, or Windows reserves it, as with many Win+key combinations), your previous hotkey stays active and a message says so.
+**Using it:** the hotkey is global, so a key without Ctrl/Alt/Shift is blocked in every other app while GameTouchLayer is running. If Windows rejects it (another app already uses it, or Windows reserves it, as with many Win+key combinations), your previous hotkey stays active.
 
-**Notification:** when the hotkey flips Enabled, a small toast ("Touch routing enabled" / "disabled") appears for about a second and a half in the top-right corner of the monitor your cursor is on. It is skipped while the on-screen toggle button is showing, since the button already shows the state, and toggling from the tray menu, the main window or the button never shows it.
+**Notification:** when the hotkey flips Enabled, a small toast ("Touch routing enabled" / "disabled") appears for about a second and a half in the top-right corner of the monitor your cursor is on.
 
-**Apply** saves changes without closing the dialog, **Save** saves and closes, **Cancel** closes without applying further changes. Settings persist in `%AppData%\GameTouchLayer\settings.json`; a fresh install starts with `P5X` in the list.
+**Apply** saves changes without closing the dialog, **Save** saves and closes, **Cancel** closes without applying further changes. Settings persist in `%AppData%\GameTouchLayer\settings.json`. A fresh install starts with `P5X` in the list.
 
 </details>
 
@@ -117,15 +119,3 @@ While the box says "Press any key...", GameTouchLayer blocks the whole keyboard 
 | `Native/NativeMethods.cs` | Win32 interop declarations |
 
 </details>
-
-## Purpose
-
-I created this project to make Persona 5: The Phantom X (P5X) playable on touchscreen devices running Windows. Since the PC version doesn't support touch input properly, this utility bridges the gap by translating touchscreen interactions into mouse input through an invisible overlay. While originally developed for P5X, the project may be useful for other games with similar limitations.
-
-## Demo
-
-Here's a demonstration of the utility running with Persona 5: The Phantom X
-
-<video src="Media/app_demo.mp4" controls width="100%"></video>
-
-The video first demonstrates how touchscreen input behaves with GameTouchLayer disabled, then shows how enabling it allows touchscreen taps to register as regular mouse clicks. It also demonstrates switching between controller and touchscreen input to show that GameTouchLayer does not interfere with the game's focus.
