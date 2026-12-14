@@ -86,9 +86,13 @@ sealed class SettingsForm : Form
         _overrides = current.GameOverrides.ToDictionary(
             kv => kv.Key, kv => kv.Value.Clone(), StringComparer.OrdinalIgnoreCase);
 
-        foreach (var name in AppSettings.Clean(current.Processes)) _list.Items.Add(name);
-        _defaults.Value = current.DefaultProfile();
-        _gameEditor.Value = current.DefaultProfile();
+        foreach (var name in AppSettings.Clean(current.Processes))
+        {
+            _list.Items.Add(name);
+        }
+
+        _defaults.Value = current.Defaults;
+        _gameEditor.Value = current.Defaults;
         _gameHeader.Text = NoGameText;
 
         _startWithWindows.Checked = current.StartWithWindows;
@@ -141,6 +145,7 @@ sealed class SettingsForm : Form
             {
                 return;
             }
+
             AddName(_running.SelectedItem?.ToString());
             _refreshing = true;
             _running.SelectedIndex = 0;
@@ -168,7 +173,11 @@ sealed class SettingsForm : Form
         gamesCol.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         gamesCol.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         gamesCol.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        for (int i = 0; i < 5; i++) gamesCol.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        for (int i = 0; i < 5; i++)
+        {
+            gamesCol.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        }
+
         gamesCol.Controls.Add(Header("Games (the overlay is active while one is in front)"), 0, 0);
         gamesCol.Controls.Add(_list, 0, 1);
         gamesCol.Controls.Add(removeRow, 0, 2);
@@ -180,7 +189,11 @@ sealed class SettingsForm : Form
         // ---- right column: defaults and per-game settings ----
         var profilesCol = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6 };
         profilesCol.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        for (int i = 0; i < 5; i++) profilesCol.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        for (int i = 0; i < 5; i++)
+        {
+            profilesCol.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        }
+
         profilesCol.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         profilesCol.Controls.Add(Header("Defaults (all games)"), 0, 0);
         profilesCol.Controls.Add(_defaults, 0, 1);
@@ -198,23 +211,11 @@ sealed class SettingsForm : Form
         var hotkeyRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
         hotkeyRow.Controls.Add(_hotkey);
         hotkeyRow.Controls.Add(clearHotkey);
-        hotkeyRow.Controls.Add(new Label
-        {
-            Text = "Plain keys or key combination",
-            AutoSize = true,
-            ForeColor = Color.Gray,
-            Margin = new Padding(8, 6, 0, 0)
-        });
+        hotkeyRow.Controls.Add(Hint("Plain keys or key combination"));
 
         var opacityRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
         opacityRow.Controls.Add(_opacity);
-        opacityRow.Controls.Add(new Label
-        {
-            Text = "0 = invisible (kept at a tiny minimum alpha so it can still receive touch)",
-            AutoSize = true,
-            ForeColor = Color.Gray,
-            Margin = new Padding(8, 6, 0, 0)
-        });
+        opacityRow.Controls.Add(Hint("0 = invisible (kept at a tiny minimum alpha so it can still receive touch)"));
 
         var startupRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
         startupRow.Controls.Add(_startWithWindows);
@@ -234,13 +235,7 @@ sealed class SettingsForm : Form
             Margin = new Padding(12, 6, 3, 0)
         });
         toggleRow.Controls.Add(_toggleOpacity);
-        toggleRow.Controls.Add(new Label
-        {
-            Text = "Tap it in-game to turn touch on or off",
-            AutoSize = true,
-            ForeColor = Color.Gray,
-            Margin = new Padding(8, 6, 0, 0)
-        });
+        toggleRow.Controls.Add(Hint("Tap it in-game to turn touch on or off"));
 
         var labelRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
         labelRow.Controls.Add(_appNamePosition);
@@ -251,13 +246,7 @@ sealed class SettingsForm : Form
             Margin = new Padding(12, 6, 3, 0)
         });
         labelRow.Controls.Add(_labelOpacity);
-        labelRow.Controls.Add(new Label
-        {
-            Text = "the black box behind the text",
-            AutoSize = true,
-            ForeColor = Color.Gray,
-            Margin = new Padding(8, 6, 0, 0)
-        });
+        labelRow.Controls.Add(Hint("the black box behind the text"));
 
         var general = new TableLayoutPanel
         {
@@ -327,6 +316,15 @@ sealed class SettingsForm : Form
         Margin = new Padding(0, 0, 10, 0)
     };
 
+    // Gray explanatory text shown beside a control.
+    static Label Hint(string text) => new()
+    {
+        Text = text,
+        AutoSize = true,
+        ForeColor = Color.Gray,
+        Margin = new Padding(8, 6, 0, 0)
+    };
+
     /// <summary>Shows <paramref name="hotkey"/> in the toggle hotkey box (used to put the previous one back when Windows rejects a new one).</summary>
     public void ShowToggleHotkey(Hotkey? hotkey) => _hotkey.Value = hotkey;
 
@@ -336,15 +334,7 @@ sealed class SettingsForm : Form
         CommitCurrentGame();
 
         settings.Processes = AppSettings.Clean(_list.Items.Cast<string>());
-
-        var defaults = _defaults.Value;
-        settings.Monitor = defaults.Monitor;
-        settings.DragThresholdPixels = defaults.DragThresholdPixels;
-        settings.RightClickGesture = defaults.RightClickGesture;
-        settings.RightClickHoldMs = defaults.RightClickHoldMs;
-        settings.ScrollGesture = defaults.ScrollGesture;
-        settings.HideCursor = defaults.HideCursor;
-
+        settings.Defaults = _defaults.Value;
         settings.GameOverrides = _overrides
             .Where(kv => settings.Processes.Contains(kv.Key, StringComparer.OrdinalIgnoreCase))
             .ToDictionary(kv => kv.Key, kv => kv.Value.Clone(), StringComparer.OrdinalIgnoreCase);
@@ -370,8 +360,15 @@ sealed class SettingsForm : Form
         {
             return;
         }
-        if (_customize.Checked) _overrides[_currentGame] = _gameEditor.Value;
-        else _overrides.Remove(_currentGame);
+
+        if (_customize.Checked)
+        {
+            _overrides[_currentGame] = _gameEditor.Value;
+        }
+        else
+        {
+            _overrides.Remove(_currentGame);
+        }
     }
 
     void OnSelectionChanged()
@@ -400,6 +397,7 @@ sealed class SettingsForm : Form
             _gameHeader.Text = _list.SelectedIndices.Count > 1 ? "Select a single game to customize it" : NoGameText;
             _customize.Enabled = false;
         }
+
         _loading = false;
 
         _gameEditor.Enabled = _currentGame != null && _customize.Checked;
@@ -414,7 +412,9 @@ sealed class SettingsForm : Form
 
         // Start from the defaults the first time a game is customized; show the defaults again when it isn't.
         if (!_customize.Checked || !_overrides.ContainsKey(_currentGame))
+        {
             _gameEditor.Value = _defaults.Value;
+        }
 
         _gameEditor.Enabled = _customize.Checked;
     }
@@ -453,6 +453,7 @@ sealed class SettingsForm : Form
             _list.ClearSelected();
             _list.SelectedIndex = _list.Items.Count - 1;
         }
+
         _input.Clear();
         _input.Focus();
     }
@@ -473,6 +474,7 @@ sealed class SettingsForm : Form
             _overrides.Remove((string)_list.Items[i]!);
             _list.Items.RemoveAt(i);
         }
+
         _suspendSelection = false;
 
         OnSelectionChanged();
@@ -490,12 +492,25 @@ sealed class SettingsForm : Form
         {
             try
             {
-                if (p.MainWindowHandle != IntPtr.Zero && !AppSettings.IsOwnProcess(p.ProcessName)) names.Add(p.ProcessName);
+                if (p.MainWindowHandle != IntPtr.Zero && !AppSettings.IsOwnProcess(p.ProcessName))
+                {
+                    names.Add(p.ProcessName);
+                }
             }
-            catch { /* access denied / exited */ }
-            finally { p.Dispose(); }
+            catch
+            {
+                // access denied / exited
+            }
+            finally
+            {
+                p.Dispose();
+            }
         }
-        foreach (var n in names) _running.Items.Add(n);
+
+        foreach (var n in names)
+        {
+            _running.Items.Add(n);
+        }
 
         _running.SelectedIndex = 0;
         _running.EndUpdate();

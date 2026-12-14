@@ -37,8 +37,8 @@ sealed class GestureEngine : IDisposable
     enum Mode { Idle, Undecided, Left, RightDone, Scrolling, Ignoring }
     enum PendingUp { None, Left, Right }
 
-    readonly System.Windows.Forms.Timer _hold = new();
-    readonly System.Windows.Forms.Timer _release = new() { Interval = ReleaseDelayMs };
+    readonly Timer _hold = new();
+    readonly Timer _release = new() { Interval = ReleaseDelayMs };
 
     Mode _mode = Mode.Idle;
     GestureOptions _opts = GestureOptions.Default; // snapshot taken when the touch starts

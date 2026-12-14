@@ -1,4 +1,3 @@
-using GameTouchLayer.Native;
 using GameTouchLayer.Settings;
 
 namespace GameTouchLayer.Overlay;
@@ -7,7 +6,7 @@ namespace GameTouchLayer.Overlay;
 /// Small always-on-top button in a corner while a configured game is in front; click or tap it to toggle
 /// touch routing. It never takes focus from the game and stays visible while routing is off.
 /// </summary>
-sealed class ToggleButton : Form
+sealed class ToggleButton : CornerWindow
 {
     static readonly Color OnColor = Color.FromArgb(0, 128, 64);
     static readonly Color OffColor = Color.FromArgb(125, 45, 45);
@@ -31,10 +30,6 @@ sealed class ToggleButton : Form
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
 
-        FormBorderStyle = FormBorderStyle.None;
-        ShowInTaskbar = false;
-        StartPosition = FormStartPosition.Manual;
-        TopMost = true;
         Opacity = 0.9;
         ClientSize = new Size(150, 44); // big enough to hit with a finger
 
@@ -43,19 +38,6 @@ sealed class ToggleButton : Form
         Controls.Add(_label);
 
         SetState(true);
-    }
-
-    protected override bool ShowWithoutActivation => true;
-
-    protected override CreateParams CreateParams
-    {
-        get
-        {
-            var cp = base.CreateParams;
-            // Never activated, so tapping it doesn't pull focus out of the game.
-            cp.ExStyle |= NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_NOACTIVATE;
-            return cp;
-        }
     }
 
     /// <summary>Sets how opaque the button is (percent; never fully transparent, so it stays easy to hit).</summary>
@@ -79,25 +61,12 @@ sealed class ToggleButton : Form
     {
         // Position before showing, so the button never flashes at the default spot on another monitor first.
         PlaceInCorner(screen, corner, edgeOffset);
-        if (!Visible) Show();
+        if (!Visible)
+        {
+            Show();
+        }
+
         // Landing on a monitor with a different DPI rescales the button, so place again with the final size.
         PlaceInCorner(screen, corner, edgeOffset);
-    }
-
-    void PlaceInCorner(Rectangle screen, ScreenCorner corner, int edgeOffset)
-    {
-        var target = CornerLayout.Place(screen, Size, corner, edgeOffset);
-        if (Location != target) Location = target;
-    }
-
-    /// <summary>Puts the button back above the overlay (both are topmost, and whichever was shown last wins).</summary>
-    public void Raise()
-    {
-        if (!IsHandleCreated)
-        {
-            return;
-        }
-        NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
-            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
     }
 }

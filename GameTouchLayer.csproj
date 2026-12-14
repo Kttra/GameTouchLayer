@@ -11,4 +11,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Implicit usings also import System.Threading.Timer, so a bare "Timer" would be ambiguous. -->
+    <Using Alias="Timer" Include="System.Windows.Forms.Timer" />
+  </ItemGroup>
+
 </Project>

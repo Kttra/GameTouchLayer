@@ -100,8 +100,10 @@ While the box says "Press any key...", GameTouchLayer blocks the whole keyboard 
 | `Overlay/ToggleButton.cs` | Optional on-screen Touch ON/OFF button |
 | `Overlay/NotificationTag.cs` | Toast-style pop-up shown when the toggle hotkey switches touch routing |
 | `Overlay/CornerLayout.cs` | Places the label, button and toast in a screen corner |
+| `Overlay/NoActivateWindow.cs` | Base for the overlay windows: always on top, never takes focus |
+| `Overlay/CornerWindow.cs` | Base for the label, button and toast: a no-focus window that sits in a screen corner |
 | `Settings/AppSettings.cs` | Settings model + JSON load/save |
-| `Settings/GameProfile.cs` | The options that can differ per game |
+| `Settings/GameProfile.cs` | The options that can differ per game (also the shape of the defaults) |
 | `Settings/ScreenCorner.cs` | Corner choices for the label and button (None, TopLeft, ...) |
 | `Settings/SettingsForm.cs` | Settings dialog |
 | `Settings/ProfileEditor.cs` | Editor for a set of per-game options (used for defaults and per game) |

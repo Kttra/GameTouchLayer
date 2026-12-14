@@ -5,6 +5,8 @@ namespace GameTouchLayer.Native;
 /// <summary>Injects mouse input (move, left/right button, wheel) via SendInput.</summary>
 static class Inject
 {
+    const uint INPUT_MOUSE = 0;
+
     const uint MOUSEEVENTF_MOVE = 0x0001;
     const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
     const uint MOUSEEVENTF_LEFTUP = 0x0004;
@@ -30,32 +32,27 @@ static class Inject
     static void Send(Point p, uint buttonFlag)
     {
         // Map onto the whole virtual desktop so any monitor works, including negative coordinates.
-        int vx = NativeMethods.GetSystemMetrics(NativeMethods.SM_XVIRTUALSCREEN), vy = NativeMethods.GetSystemMetrics(NativeMethods.SM_YVIRTUALSCREEN);
-        int vw = NativeMethods.GetSystemMetrics(NativeMethods.SM_CXVIRTUALSCREEN), vh = NativeMethods.GetSystemMetrics(NativeMethods.SM_CYVIRTUALSCREEN);
-        var input = new INPUT
+        var desktop = SystemInformation.VirtualScreen;
+        SendMouse(new MOUSEINPUT
         {
-            type = 0, // INPUT_MOUSE
-            mi = new MOUSEINPUT
-            {
-                dx = (int)Math.Round((p.X - vx) * 65535.0 / Math.Max(1, vw - 1)),
-                dy = (int)Math.Round((p.Y - vy) * 65535.0 / Math.Max(1, vh - 1)),
-                dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK | buttonFlag
-            }
-        };
-        NativeMethods.SendInput(1, new[] { input }, Marshal.SizeOf<INPUT>());
+            dx = (int)Math.Round((p.X - desktop.X) * 65535.0 / Math.Max(1, desktop.Width - 1)),
+            dy = (int)Math.Round((p.Y - desktop.Y) * 65535.0 / Math.Max(1, desktop.Height - 1)),
+            dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK | buttonFlag
+        });
     }
 
     static void SendWheel(uint wheelFlag, int delta)
     {
-        var input = new INPUT
+        SendMouse(new MOUSEINPUT
         {
-            type = 0, // INPUT_MOUSE
-            mi = new MOUSEINPUT
-            {
-                mouseData = unchecked((uint)delta),
-                dwFlags = wheelFlag
-            }
-        };
+            mouseData = unchecked((uint)delta),
+            dwFlags = wheelFlag
+        });
+    }
+
+    static void SendMouse(MOUSEINPUT mouse)
+    {
+        var input = new INPUT { type = INPUT_MOUSE, mi = mouse };
         NativeMethods.SendInput(1, new[] { input }, Marshal.SizeOf<INPUT>());
     }
 }

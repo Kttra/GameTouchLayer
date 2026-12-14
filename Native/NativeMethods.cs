@@ -65,11 +65,18 @@ static partial class NativeMethods
     public const uint SWP_NOMOVE = 0x0002;
     public const uint SWP_NOACTIVATE = 0x0010;
 
-    // GetSystemMetrics indexes for the bounds of the whole virtual desktop (all monitors).
-    public const int SM_XVIRTUALSCREEN = 76;
-    public const int SM_YVIRTUALSCREEN = 77;
-    public const int SM_CXVIRTUALSCREEN = 78;
-    public const int SM_CYVIRTUALSCREEN = 79;
+    public const uint ULW_ALPHA = 0x00000002;
+
+    // Window messages
+    public const int WM_SETCURSOR = 0x0020;
+    public const int WM_KEYDOWN = 0x0100;
+    public const int WM_SYSKEYDOWN = 0x0104;
+    public const int WM_POINTERUPDATE = 0x0245;
+    public const int WM_POINTERDOWN = 0x0246;
+    public const int WM_POINTERUP = 0x0247;
+    public const int WM_POINTERCAPTURECHANGED = 0x024C;
+    public const int WM_DPICHANGED = 0x02E0;
+    public const int WM_HOTKEY = 0x0312;
 
     public const int VK_LBUTTON = 0x01;
     public const int VK_RBUTTON = 0x02;
@@ -113,10 +120,10 @@ static partial class NativeMethods
     public static partial IntPtr SetCursor(IntPtr hCursor);
 
     [LibraryImport("user32.dll")]
-    public static partial int GetSystemMetrics(int index);
-
-    [LibraryImport("user32.dll")]
     public static partial short GetAsyncKeyState(int vKey);
+
+    /// <summary>True while the key or mouse button is physically down.</summary>
+    public static bool IsKeyDown(int vKey) => (GetAsyncKeyState(vKey) & 0x8000) != 0;
 
     [LibraryImport("user32.dll")]
     public static partial uint GetDpiForWindow(IntPtr hwnd);

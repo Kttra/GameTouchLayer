@@ -9,11 +9,8 @@ namespace GameTouchLayer.Overlay;
 /// Small click-through label in a screen corner while a configured game is in front. It is its own window
 /// drawn with per-pixel alpha, so the box can be see-through while the text stays solid.
 /// </summary>
-sealed class AppLabel : Form
+sealed class AppLabel : CornerWindow
 {
-    const uint ULW_ALPHA = 0x00000002;
-    const int WM_DPICHANGED = 0x02E0;
-
     string _text = "";
     int _boxOpacityPercent = AppSettings.DefaultAppNameBoxOpacity;
     bool _dirty = true;
@@ -24,29 +21,8 @@ sealed class AppLabel : Form
     ScreenCorner _corner;
     int _edgeOffset;
 
-    public AppLabel()
-    {
-        FormBorderStyle = FormBorderStyle.None;
-        ShowInTaskbar = false;
-        StartPosition = FormStartPosition.Manual;
-        TopMost = true;
-    }
-
-    protected override bool ShowWithoutActivation => true;
-
-    protected override CreateParams CreateParams
-    {
-        get
-        {
-            var cp = base.CreateParams;
-            // Layered, click-through and never activated, so it can't interfere with touch or the game.
-            cp.ExStyle |= NativeMethods.WS_EX_LAYERED
-                        | NativeMethods.WS_EX_TOOLWINDOW
-                        | NativeMethods.WS_EX_NOACTIVATE
-                        | NativeMethods.WS_EX_TRANSPARENT;
-            return cp;
-        }
-    }
+    // Layered (drawn with per-pixel alpha) and click-through, so it can't interfere with touch or the game.
+    protected override int ExtraExStyle => NativeMethods.WS_EX_LAYERED | NativeMethods.WS_EX_TRANSPARENT;
 
     /// <summary>How opaque the black box behind the text is, 0-100 (%). The text is always fully opaque.</summary>
     public void SetBoxOpacityPercent(int percent)
@@ -56,9 +32,13 @@ sealed class AppLabel : Form
         {
             return;
         }
+
         _boxOpacityPercent = percent;
         _dirty = true;
-        if (Visible) Render();
+        if (Visible)
+        {
+            Render();
+        }
     }
 
     /// <summary>
@@ -85,34 +65,26 @@ sealed class AppLabel : Form
             _dirty = true;
         }
 
-        if (_dirty) Render();
-        PlaceInCorner();
-        if (!Visible) Show();
+        if (_dirty)
+        {
+            Render();
+        }
+
+        Reposition();
+        if (!Visible)
+        {
+            Show();
+        }
 
         // A DPI change means a different bitmap size: redraw and place again.
         if (CurrentDpi() != _renderedDpi)
         {
             Render();
-            PlaceInCorner();
+            Reposition();
         }
     }
 
-    /// <summary>Puts the label back above the touch overlay (both are topmost, and whichever was shown last wins).</summary>
-    public void Raise()
-    {
-        if (!IsHandleCreated)
-        {
-            return;
-        }
-        NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
-            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
-    }
-
-    void PlaceInCorner()
-    {
-        var target = CornerLayout.Place(_screen, Size, _corner, _edgeOffset);
-        if (Location != target) Location = target;
-    }
+    void Reposition() => PlaceInCorner(_screen, _corner, _edgeOffset);
 
     // The DPI of the monitor the window is on right now (DeviceDpi can lag behind, see WndProc).
     uint CurrentDpi()
@@ -123,17 +95,19 @@ sealed class AppLabel : Form
 
     protected override void WndProc(ref Message m)
     {
-        if (m.Msg == WM_DPICHANGED)
+        if (m.Msg == NativeMethods.WM_DPICHANGED)
         {
             // The size comes from our bitmap, so don't let WinForms rescale; redraw for the new DPI instead.
             m.Result = IntPtr.Zero;
             if (Visible && CurrentDpi() != _renderedDpi)
             {
                 Render();
-                PlaceInCorner();
+                Reposition();
             }
+
             return;
         }
+
         base.WndProc(ref m);
     }
 
@@ -174,7 +148,11 @@ sealed class AppLabel : Form
             g.DrawString(_text, font, textBrush, new PointF(padX, padY), format);
         }
 
-        if (Size.Width != width || Size.Height != height) Size = new Size(width, height);
+        if (Size.Width != width || Size.Height != height)
+        {
+            Size = new Size(width, height);
+        }
+
         UpdateWindowFromBitmap(bitmap);
         _dirty = false;
     }
@@ -199,12 +177,20 @@ sealed class AppLabel : Form
                 SourceConstantAlpha = 255,
                 AlphaFormat = 1           // AC_SRC_ALPHA: use the bitmap's own per-pixel alpha
             };
-            NativeMethods.UpdateLayeredWindow(Handle, screenDc, IntPtr.Zero, ref size, memoryDc, ref source, 0, ref blend, ULW_ALPHA);
+            NativeMethods.UpdateLayeredWindow(Handle, screenDc, IntPtr.Zero, ref size, memoryDc, ref source, 0, ref blend, NativeMethods.ULW_ALPHA);
         }
         finally
         {
-            if (oldBitmap != IntPtr.Zero) NativeMethods.SelectObject(memoryDc, oldBitmap);
-            if (hBitmap != IntPtr.Zero) NativeMethods.DeleteObject(hBitmap);
+            if (oldBitmap != IntPtr.Zero)
+            {
+                NativeMethods.SelectObject(memoryDc, oldBitmap);
+            }
+
+            if (hBitmap != IntPtr.Zero)
+            {
+                NativeMethods.DeleteObject(hBitmap);
+            }
+
             NativeMethods.DeleteDC(memoryDc);
             NativeMethods.ReleaseDC(IntPtr.Zero, screenDc);
         }

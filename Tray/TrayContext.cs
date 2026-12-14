@@ -8,8 +8,8 @@ namespace GameTouchLayer.Tray;
 /// <summary>Tray icon + logic that shows the overlay only while the game is in the foreground.</summary>
 sealed class TrayContext : ApplicationContext
 {
-    // Loaded from / saved to %AppData%\GameTouchLayer\settings.json.
-    readonly AppSettings _settings = AppSettings.Load();
+    // Loaded in Program and saved back to %AppData%\GameTouchLayer\settings.json.
+    readonly AppSettings _settings;
     bool _settingsOpen;
     string _activeProcess = ""; // last configured game seen in the foreground (for per-game settings and the app label)
     IntPtr _gameWindow;          // that game's window (for the "monitor the game is on" option)
@@ -26,14 +26,16 @@ sealed class TrayContext : ApplicationContext
     readonly ToggleButton _toggleButton = new();
     readonly NotificationTag _notification = new();
     readonly MainForm _main = new();
-    readonly System.Windows.Forms.Timer _poll = new() { Interval = 300 };
+    readonly Timer _poll = new() { Interval = 300 };
     bool _enabled = true;
     bool _hotkeyNotifyPending; // set by the hotkey so only it gets a toast; manual toggles stay quiet
     Hotkey? _registeredHotkey; // the hotkey Windows actually accepted (null = none registered)
     Hotkey? _warnedHotkey;     // last hotkey we showed a "couldn't register" popup for, so Apply doesn't nag repeatedly
 
-    public TrayContext()
+    public TrayContext(AppSettings settings)
     {
+        _settings = settings;
+
         _toggle = new ToolStripMenuItem("Enabled") { Checked = true, CheckOnClick = true };
         _toggle.CheckedChanged += (_, _) =>
         {
@@ -42,7 +44,10 @@ sealed class TrayContext : ApplicationContext
             _hotkeyNotifyPending = false;       // clear first so it can't stick for the next manual toggle
             _main.SetRoutingState(_enabled);
             _toggleButton.SetState(_enabled); // update the on-screen button now, not on the next 300 ms poll
-            if (notify) ShowToggleNotification(_enabled);
+            if (notify)
+            {
+                ShowToggleNotification(_enabled);
+            }
         };
         var showItem = new ToolStripMenuItem("Show");
         showItem.Click += (_, _) => ShowMainWindow();
@@ -79,7 +84,10 @@ sealed class TrayContext : ApplicationContext
 
         _hotkey.Pressed += OnHotkeyPressed;
         ApplyHotkey();
-        if (_settings.StartWithWindows) StartupRegistration.Apply(true); // keeps the registered path current if the exe moved
+        if (_settings.StartWithWindows)
+        {
+            StartupRegistration.Apply(true); // keeps the registered path current if the exe moved
+        }
 
         _toggleButton.SetOpacityPercent(_settings.ToggleButtonOpacityPercent);
         _appLabel.SetBoxOpacityPercent(_settings.AppNameBoxOpacityPercent);
@@ -89,18 +97,31 @@ sealed class TrayContext : ApplicationContext
 
         // Some launchers (Winhanced) only notice the app if it has a window, so this can be turned on in Settings.
         _main.SetAlwaysOnTop(_settings.MainWindowAlwaysOnTop);
-        if (!_settings.StartMinimized) ShowMainWindow();
+        if (!_settings.StartMinimized)
+        {
+            ShowMainWindow();
+        }
 
         // The settings file existed but couldn't be read (it was set aside and defaults are in use).
         if (AppSettings.LoadProblem is { } problem)
+        {
             MessageBox.Show(problem, "GameTouchLayer", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
     }
 
     // Brings up the small main window (created hidden; shown at launch only if "Start minimized" is off).
     void ShowMainWindow()
     {
-        if (!_main.Visible) _main.Show();
-        if (_main.WindowState == FormWindowState.Minimized) _main.WindowState = FormWindowState.Normal;
+        if (!_main.Visible)
+        {
+            _main.Show();
+        }
+
+        if (_main.WindowState == FormWindowState.Minimized)
+        {
+            _main.WindowState = FormWindowState.Normal;
+        }
+
         _main.Activate();
     }
 
@@ -112,6 +133,7 @@ sealed class TrayContext : ApplicationContext
         {
             return;
         }
+
         _settingsOpen = true;
         try
         {
@@ -121,9 +143,13 @@ sealed class TrayContext : ApplicationContext
             {
                 return;
             }
+
             ApplyFrom(dlg);                  // Save
         }
-        finally { _settingsOpen = false; }
+        finally
+        {
+            _settingsOpen = false;
+        }
     }
 
     // Takes the dialog's values, saves them and puts them into effect. Used by both Apply and Save.
@@ -143,7 +169,9 @@ sealed class TrayContext : ApplicationContext
 
         // Only ask about restarting when the option was just switched on.
         if (_settings.RunAsAdministrator && !wasRunAsAdministrator)
+        {
             ApplyRunAsAdministrator(dlg.Visible ? dlg : null);
+        }
     }
 
     // ---- run as administrator ----
@@ -182,15 +210,25 @@ sealed class TrayContext : ApplicationContext
     void OnHotkeyPressed()
     {
         _hotkeyNotifyPending = true; // CheckedChanged shows the toast only for this path
-        try { _toggle.Checked = !_toggle.Checked; } // CheckedChanged updates _enabled and the button
-        finally { _hotkeyNotifyPending = false; }
+        try
+        {
+            _toggle.Checked = !_toggle.Checked; // CheckedChanged updates _enabled and the button
+        }
+        finally
+        {
+            _hotkeyNotifyPending = false;
+        }
     }
 
     // Toast in the top-right of the cursor's monitor. Shown only for the hotkey, and only when the
     // toggle button isn't already showing the state.
     void ShowToggleNotification(bool enabled)
     {
-        if (_toggleButton.Visible) return; // the toggle button is already showing the state on screen
+        if (_toggleButton.Visible)
+        {
+            return; // the toggle button is already showing the state on screen
+        }
+
         var screen = Screen.FromPoint(Cursor.Position).Bounds; // the monitor the cursor is on
         _notification.ShowState(enabled, screen, ScreenCorner.TopRight);
     }
@@ -198,7 +236,10 @@ sealed class TrayContext : ApplicationContext
     void ApplyHotkey(SettingsForm? dlg = null)
     {
         Hotkey? wanted = Hotkey.TryParse(_settings.ToggleHotkey, out var parsed) ? parsed : null;
-        if (wanted == _registeredHotkey) return; // already in place: nothing to redo (and nothing to warn about again)
+        if (wanted == _registeredHotkey)
+        {
+            return; // already in place: nothing to redo (and nothing to warn about again)
+        }
 
         if (_hotkey.Register(wanted))
         {
@@ -218,7 +259,11 @@ sealed class TrayContext : ApplicationContext
             dlg?.ShowToggleHotkey(previous);
         }
 
-        if (wanted == _warnedHotkey) return; // already told the user about this one
+        if (wanted == _warnedHotkey)
+        {
+            return; // already told the user about this one
+        }
+
         _warnedHotkey = wanted;
 
         // A failed registration is easy to miss otherwise (e.g. a balloon tip), so use a popup.
@@ -255,7 +300,10 @@ sealed class TrayContext : ApplicationContext
         CursorHider.Set(_overlay.Visible && _overlay.HideCursor);
         UpdateAppLabel();
         UpdateToggleButton();
-        if (_notification.Visible) _notification.Raise(); // the overlay may have just been shown above it
+        if (_notification.Visible)
+        {
+            _notification.Raise(); // the overlay may have just been shown above it
+        }
     }
 
     // The app label shows whenever a configured game is in front (even while routing is off) unless its setting is Hidden.
@@ -281,14 +329,21 @@ sealed class TrayContext : ApplicationContext
             _appLabel.ShowAtCorner(text, screen.Bounds, position, offset);
             _appLabel.Raise(); // keep it above the overlay, which may have been shown after it
         }
-        else if (_appLabel.Visible) _appLabel.Hide();
+        else if (_appLabel.Visible)
+        {
+            _appLabel.Hide();
+        }
     }
 
     void UpdateToggleButton()
     {
         if (!ToggleWanted)
         {
-            if (_toggleButton.Visible) _toggleButton.Hide();
+            if (_toggleButton.Visible)
+            {
+                _toggleButton.Hide();
+            }
+
             return;
         }
 
@@ -321,6 +376,7 @@ sealed class TrayContext : ApplicationContext
                 return match;
             }
         }
+
         return Screen.PrimaryScreen ?? Screen.AllScreens[0];
     }
 
@@ -341,7 +397,10 @@ sealed class TrayContext : ApplicationContext
             // Follow the game window / settings if the target monitor or gesture options change while the overlay is up.
             _overlay.Gestures = GestureOptions.From(profile);
             var b = ResolveScreen(profile.Monitor).Bounds;
-            if (_overlay.Bounds != b) _overlay.Bounds = b;
+            if (_overlay.Bounds != b)
+            {
+                _overlay.Bounds = b;
+            }
         }
         else if (!want && _overlay.Visible && !_overlay.TouchActive)
         {
@@ -361,6 +420,7 @@ sealed class TrayContext : ApplicationContext
         {
             return false;
         }
+
         NativeMethods.GetWindowThreadProcessId(h, out uint pid);
 
         // A new process gets a new window handle, so the (handle, pid) pair also guards against a reused pid.
@@ -376,7 +436,10 @@ sealed class TrayContext : ApplicationContext
                 using var p = Process.GetProcessById((int)pid);
                 name = p.ProcessName;
             }
-            catch { return false; }
+            catch
+            {
+                return false; // the process exited or can't be queried
+            }
 
             _lastForegroundWindow = h;
             _lastForegroundPid = pid;
@@ -389,6 +452,7 @@ sealed class TrayContext : ApplicationContext
             _activeProcess = name;
             _gameWindow = h;
         }
+
         return match;
     }
 

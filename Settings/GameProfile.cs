@@ -2,8 +2,9 @@ namespace GameTouchLayer.Settings;
 
 /// <summary>
 /// The options that can differ per game: which monitor the overlay covers, how far a finger may
-/// wander before a tap becomes a drag, and the optional gestures. AppSettings holds the defaults
-/// and an optional full override of this per game.
+/// wander before a tap becomes a drag, and the optional gestures. <see cref="AppSettings.Defaults"/>
+/// holds the profile every game uses, and <see cref="AppSettings.GameOverrides"/> an optional
+/// full override of it per game.
 /// </summary>
 sealed class GameProfile
 {
@@ -26,4 +27,15 @@ sealed class GameProfile
     public bool HideCursor { get; set; } = true;
 
     public GameProfile Clone() => (GameProfile)MemberwiseClone();
+
+    /// <summary>Puts values read from settings.json back into their allowed ranges.</summary>
+    public void Sanitize()
+    {
+        DragThresholdPixels = AppSettings.ClampThreshold(DragThresholdPixels);
+        RightClickHoldMs = AppSettings.ClampHoldMs(RightClickHoldMs);
+        if (string.IsNullOrWhiteSpace(Monitor))
+        {
+            Monitor = AppSettings.MonitorGame;
+        }
+    }
 }

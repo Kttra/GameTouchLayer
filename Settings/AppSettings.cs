@@ -28,31 +28,14 @@ sealed class AppSettings
 
     // ---- games ----
 
-    /// <summary>Process names (no .exe) that should get the touch bridge.</summary>
+    /// <summary>Process names (no .exe) that get the touch overlay.</summary>
     public List<string> Processes { get; set; } = new() { "P5X" };
 
-    /// <summary>Per-game overrides of the defaults below, keyed by process name (case-insensitive).</summary>
+    /// <summary>The options every game uses unless it has an override of its own.</summary>
+    public GameProfile Defaults { get; set; } = new();
+
+    /// <summary>Per-game overrides of <see cref="Defaults"/>, keyed by process name (case-insensitive).</summary>
     public Dictionary<string, GameProfile> GameOverrides { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-
-    // ---- defaults for every game (can be overridden per game) ----
-
-    /// <summary>Monitor the overlay covers: "primary", "game" (where the game window is), or a device name like "\\.\DISPLAY1".</summary>
-    public string Monitor { get; set; } = MonitorGame;
-
-    /// <summary>Pixels the finger may move before a tap turns into a drag.</summary>
-    public int DragThresholdPixels { get; set; } = DefaultDragThreshold;
-
-    /// <summary>Press and hold without moving to send a right click. Off by default.</summary>
-    public bool RightClickGesture { get; set; } = false;
-
-    /// <summary>How long (ms) a finger must be held still for the right-click gesture.</summary>
-    public int RightClickHoldMs { get; set; } = DefaultRightClickHoldMs;
-
-    /// <summary>Drag with two fingers to scroll. Off by default.</summary>
-    public bool ScrollGesture { get; set; } = false;
-
-    /// <summary>Hide the mouse cursor while it is over the overlay. On by default.</summary>
-    public bool HideCursor { get; set; } = true;
 
     // ---- general ----
 
@@ -62,7 +45,7 @@ sealed class AppSettings
     /// <summary>Off: show a window at launch (some launchers, e.g. Winhanced, need one). On: start hidden in the tray.</summary>
     public bool StartMinimized { get; set; } = false;
 
-    /// <summary>Keep the GameTouchLayer window and the Settings window above other windows. On by default.</summary>
+    /// <summary>Keep the GameTouchLayer window and the Settings window above other windows. Off by default.</summary>
     public bool MainWindowAlwaysOnTop { get; set; } = false;
 
     /// <summary>Launch GameTouchLayer when you sign in to Windows.</summary>
@@ -101,7 +84,10 @@ sealed class AppSettings
     {
         name = (name ?? "").Trim();
         if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
             name = name[..^4].TrimEnd();
+        }
+
         return name;
     }
 
@@ -118,11 +104,16 @@ sealed class AppSettings
     static string[] BuildOwnProcessNames()
     {
         var names = new List<string> { "GameTouchLayer" };
+
         // Also covers a renamed exe; skipped under `dotnet GameTouchLayer.dll`, where the process is just "dotnet".
         string current = Path.GetFileNameWithoutExtension(Environment.ProcessPath ?? "");
-        if (current.Length > 0 && !current.Equals("dotnet", StringComparison.OrdinalIgnoreCase)
+        if (current.Length > 0
+            && !current.Equals("dotnet", StringComparison.OrdinalIgnoreCase)
             && !names.Contains(current, StringComparer.OrdinalIgnoreCase))
+        {
             names.Add(current);
+        }
+
         return names.ToArray();
     }
 
@@ -130,23 +121,15 @@ sealed class AppSettings
     public static bool IsOwnProcess(string? name) =>
         OwnProcessNames.Contains(Normalize(name), StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The default options (what a game uses unless it has an override).</summary>
-    public GameProfile DefaultProfile() => new()
-    {
-        Monitor = Monitor,
-        DragThresholdPixels = DragThresholdPixels,
-        RightClickGesture = RightClickGesture,
-        RightClickHoldMs = RightClickHoldMs,
-        ScrollGesture = ScrollGesture,
-        HideCursor = HideCursor
-    };
-
-    /// <summary>The options that apply to <paramref name="process"/>: its override if it has one, otherwise the defaults.</summary>
+    /// <summary>The options that apply to <paramref name="process"/>: its override if it has one, otherwise <see cref="Defaults"/>.</summary>
     public GameProfile ResolveProfile(string? process)
     {
         if (!string.IsNullOrEmpty(process) && GameOverrides.TryGetValue(process, out var custom))
+        {
             return custom;
-        return DefaultProfile();
+        }
+
+        return Defaults;
     }
 
     // Normalizes values after loading or before saving (names, ranges, overrides for games no longer listed).
@@ -154,12 +137,12 @@ sealed class AppSettings
     {
         Processes = Clean(Processes);
         OverlayOpacityPercent = ClampPercent(OverlayOpacityPercent);
-        DragThresholdPixels = ClampThreshold(DragThresholdPixels);
-        RightClickHoldMs = ClampHoldMs(RightClickHoldMs);
         ToggleButtonOpacityPercent = ClampToggleOpacity(ToggleButtonOpacityPercent);
         AppNameBoxOpacityPercent = ClampBoxOpacity(AppNameBoxOpacityPercent);
-        if (string.IsNullOrWhiteSpace(Monitor)) Monitor = MonitorGame;
         ToggleHotkey ??= "";
+
+        Defaults ??= new GameProfile();
+        Defaults.Sanitize();
 
         var cleaned = new Dictionary<string, GameProfile>(StringComparer.OrdinalIgnoreCase);
         var existing = GameOverrides ?? new Dictionary<string, GameProfile>();
@@ -167,14 +150,20 @@ sealed class AppSettings
         {
             string name = Normalize(pair.Key);
             var profile = pair.Value;
-            if (name.Length == 0 || profile == null) continue;
-            if (!Processes.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
+            if (name.Length == 0 || profile == null)
+            {
+                continue;
+            }
 
-            profile.DragThresholdPixels = ClampThreshold(profile.DragThresholdPixels);
-            profile.RightClickHoldMs = ClampHoldMs(profile.RightClickHoldMs);
-            if (string.IsNullOrWhiteSpace(profile.Monitor)) profile.Monitor = MonitorGame;
+            if (!Processes.Contains(name, StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            profile.Sanitize();
             cleaned[name] = profile;
         }
+
         GameOverrides = cleaned;
     }
 
@@ -197,7 +186,10 @@ sealed class AppSettings
                 return loaded;
             }
         }
-        catch { /* unreadable: handled below */ }
+        catch
+        {
+            // unreadable: handled below
+        }
 
         SetAsideUnreadableFile();
         return new AppSettings();

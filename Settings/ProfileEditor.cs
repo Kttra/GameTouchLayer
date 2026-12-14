@@ -99,7 +99,7 @@ sealed class ProfileEditor : UserControl
         set
         {
             SetMonitor(value.Monitor);
-            _threshold.Value = Math.Clamp(value.DragThresholdPixels, AppSettings.MinDragThreshold, AppSettings.MaxDragThreshold);
+            _threshold.Value = AppSettings.ClampThreshold(value.DragThresholdPixels);
             _rightClick.Checked = value.RightClickGesture;
             _holdMs.Value = AppSettings.ClampHoldMs(value.RightClickHoldMs);
             _holdMs.Enabled = value.RightClickGesture;
@@ -130,8 +130,11 @@ sealed class ProfileEditor : UserControl
             string label = $"{name}: {s.Bounds.Width}x{s.Bounds.Height}" + (s.Primary ? " (primary)" : "");
             choices.Add(new MonitorChoice(label, s.DeviceName));
         }
+
         if (!choices.Any(c => string.Equals(c.Value, saved, StringComparison.OrdinalIgnoreCase)))
+        {
             choices.Add(new MonitorChoice($"{saved.TrimStart('\\', '.')} (not connected)", saved));
+        }
 
         _monitor.Items.Clear();
         _monitor.Items.AddRange([.. choices]);

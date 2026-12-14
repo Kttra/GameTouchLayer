@@ -58,7 +58,7 @@ static class Program
                 CursorHider.ForceRestore();
                 AppDomain.CurrentDomain.ProcessExit += (_, _) => CursorHider.Restore();
 
-                Application.Run(new TrayContext());
+                Application.Run(new TrayContext(settings));
             }
             finally
             {

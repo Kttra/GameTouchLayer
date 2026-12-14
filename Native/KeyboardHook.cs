@@ -9,11 +9,6 @@ namespace GameTouchLayer.Native;
 /// </summary>
 sealed class KeyboardHook : IDisposable
 {
-    const int WM_KEYDOWN = 0x0100;
-    const int WM_KEYUP = 0x0101;
-    const int WM_SYSKEYDOWN = 0x0104;
-    const int WM_SYSKEYUP = 0x0105;
-
     readonly NativeMethods.LowLevelKeyboardProc _proc; // kept alive so the callback isn't garbage-collected
     readonly IntPtr _hook;
     bool _active;
@@ -62,28 +57,26 @@ sealed class KeyboardHook : IDisposable
            or NativeMethods.VK_MENU or NativeMethods.VK_LMENU or NativeMethods.VK_RMENU
            or NativeMethods.VK_LWIN or NativeMethods.VK_RWIN;
 
-    static bool IsDown(int vk) => (NativeMethods.GetAsyncKeyState(vk) & 0x8000) != 0;
-
     // The hook is off here, so the async state is accurate.
     static HotkeyModifiers SeedHeldModifiers()
     {
         var mods = HotkeyModifiers.None;
-        if (IsDown(NativeMethods.VK_CONTROL))
+        if (NativeMethods.IsKeyDown(NativeMethods.VK_CONTROL))
         {
             mods |= HotkeyModifiers.Control;
         }
 
-        if (IsDown(NativeMethods.VK_MENU))
+        if (NativeMethods.IsKeyDown(NativeMethods.VK_MENU))
         {
             mods |= HotkeyModifiers.Alt;
         }
 
-        if (IsDown(NativeMethods.VK_SHIFT))
+        if (NativeMethods.IsKeyDown(NativeMethods.VK_SHIFT))
         {
             mods |= HotkeyModifiers.Shift;
         }
 
-        if (IsDown(NativeMethods.VK_LWIN) || IsDown(NativeMethods.VK_RWIN))
+        if (NativeMethods.IsKeyDown(NativeMethods.VK_LWIN) || NativeMethods.IsKeyDown(NativeMethods.VK_RWIN))
         {
             mods |= HotkeyModifiers.Win;
         }
@@ -109,7 +102,7 @@ sealed class KeyboardHook : IDisposable
 
         var info = Marshal.PtrToStructure<NativeMethods.KBDLLHOOKSTRUCT>(lParam);
         int msg = wParam.ToInt32();
-        bool down = msg is WM_KEYDOWN or WM_SYSKEYDOWN;
+        bool down = msg is NativeMethods.WM_KEYDOWN or NativeMethods.WM_SYSKEYDOWN;
 
         // Recording just ended on this key: keep swallowing its auto-repeats and its key-up.
         if (_capturedKey != 0 && info.vkCode == _capturedKey)

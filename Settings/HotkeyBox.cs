@@ -18,7 +18,7 @@ sealed class HotkeyBox : TextBox
     KeyboardHook? _hook;
 
     // Safety net: recording blocks the whole keyboard, so it never lasts longer than this.
-    readonly System.Windows.Forms.Timer _timeout = new() { Interval = 8000 };
+    readonly Timer _timeout = new() { Interval = 8000 };
 
     public HotkeyBox()
     {
@@ -30,7 +30,11 @@ sealed class HotkeyBox : TextBox
 
     void OnHookKeyDown(Keys key, HotkeyModifiers mods)
     {
-        if (!Hotkey.IsStorable(key)) return; // already swallowed, but it couldn't be saved: keep listening
+        if (!Hotkey.IsStorable(key))
+        {
+            return; // already swallowed, but it couldn't be saved: keep listening
+        }
+
         _value = new Hotkey(key, mods);
         StopRecording();
     }
@@ -48,9 +52,6 @@ sealed class HotkeyBox : TextBox
         }
     }
 
-    // The Win key isn't part of WinForms' keyData, so ask Windows whether it is held.
-    static bool IsDown(int virtualKey) => (NativeMethods.GetAsyncKeyState(virtualKey) & 0x8000) != 0;
-
     void ShowText() => Text = _recording ? RecordingText : _value?.ToString() ?? "";
 
     void StartRecording()
@@ -61,6 +62,7 @@ sealed class HotkeyBox : TextBox
             _hook = new KeyboardHook();
             _hook.KeyDown += OnHookKeyDown;
         }
+
         _hook.Active = true; // block system shortcuts while we listen
         _timeout.Stop();
         _timeout.Start();
@@ -71,14 +73,21 @@ sealed class HotkeyBox : TextBox
     {
         _timeout.Stop();
         _recording = false;
-        if (_hook != null) _hook.Active = false;
+        if (_hook != null)
+        {
+            _hook.Active = false;
+        }
+
         ShowText();
     }
 
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
-        if (e.Button == MouseButtons.Left) StartRecording();
+        if (e.Button == MouseButtons.Left)
+        {
+            StartRecording();
+        }
     }
 
     protected override void OnLeave(EventArgs e)
@@ -96,14 +105,21 @@ sealed class HotkeyBox : TextBox
 
     protected override void OnHandleDestroyed(EventArgs e)
     {
-        if (_recording) StopRecording();
+        if (_recording)
+        {
+            StopRecording();
+        }
+
         base.OnHandleDestroyed(e);
     }
 
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
-        if (!Visible && _recording) StopRecording();
+        if (!Visible && _recording)
+        {
+            StopRecording();
+        }
     }
 
     // Keyboard-only way to start recording (Tab moves on as usual).
@@ -116,6 +132,7 @@ sealed class HotkeyBox : TextBox
             e.SuppressKeyPress = true;
             return;
         }
+
         base.OnKeyDown(e);
     }
 
@@ -131,14 +148,36 @@ sealed class HotkeyBox : TextBox
 
         // A modifier on its own: keep waiting for the actual key.
         if (key is Keys.ControlKey or Keys.ShiftKey or Keys.Menu or Keys.LWin or Keys.RWin or Keys.None)
+        {
             return true;
-        if (!Hotkey.IsStorable(key)) return true; // can't be saved: keep listening
+        }
+
+        if (!Hotkey.IsStorable(key))
+        {
+            return true; // can't be saved: keep listening
+        }
 
         var mods = HotkeyModifiers.None;
-        if ((keyData & Keys.Control) != 0) mods |= HotkeyModifiers.Control;
-        if ((keyData & Keys.Alt) != 0) mods |= HotkeyModifiers.Alt;
-        if ((keyData & Keys.Shift) != 0) mods |= HotkeyModifiers.Shift;
-        if (IsDown(NativeMethods.VK_LWIN) || IsDown(NativeMethods.VK_RWIN)) mods |= HotkeyModifiers.Win;
+        if ((keyData & Keys.Control) != 0)
+        {
+            mods |= HotkeyModifiers.Control;
+        }
+
+        if ((keyData & Keys.Alt) != 0)
+        {
+            mods |= HotkeyModifiers.Alt;
+        }
+
+        if ((keyData & Keys.Shift) != 0)
+        {
+            mods |= HotkeyModifiers.Shift;
+        }
+
+        // The Win key isn't part of WinForms' keyData, so ask Windows whether it is held.
+        if (NativeMethods.IsKeyDown(NativeMethods.VK_LWIN) || NativeMethods.IsKeyDown(NativeMethods.VK_RWIN))
+        {
+            mods |= HotkeyModifiers.Win;
+        }
 
         _value = new Hotkey(key, mods);
         StopRecording();
@@ -152,6 +191,7 @@ sealed class HotkeyBox : TextBox
             _timeout.Dispose();
             _hook?.Dispose();
         }
+
         base.Dispose(disposing);
     }
 }

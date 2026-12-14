@@ -8,22 +8,15 @@ namespace GameTouchLayer.Overlay;
 /// Near-invisible full-screen window that receives touch (WM_POINTER) and replays it as mouse input.
 /// <see cref="GestureEngine"/> decides how touches become clicks, drags, right-clicks and scrolls.
 /// </summary>
-sealed class TouchOverlay : Form
+sealed class TouchOverlay : NoActivateWindow
 {
-    const int WM_DPICHANGED = 0x02E0;
-    const int WM_SETCURSOR = 0x0020;
-    const int WM_POINTERUPDATE = 0x0245;
-    const int WM_POINTERDOWN = 0x0246;
-    const int WM_POINTERUP = 0x0247;
-    const int WM_POINTERCAPTURECHANGED = 0x024C;
-
     const uint PT_TOUCH = 2, PT_PEN = 3, PT_MOUSE = 4;
 
     readonly GestureEngine _engine = new();
     bool _passThrough;
     bool _mouseDownInjected;
     long _ignoreMouseUntil;
-    readonly System.Windows.Forms.Timer _restore = new();
+    readonly Timer _restore = new();
 
     // A layered window at alpha 0 gets no input, so opacity never goes below ~1/255.
     const double MinHitTestOpacity = 1.5 / 255;
@@ -49,10 +42,6 @@ sealed class TouchOverlay : Form
 
     public TouchOverlay()
     {
-        FormBorderStyle = FormBorderStyle.None;
-        ShowInTaskbar = false;
-        StartPosition = FormStartPosition.Manual;
-        TopMost = true;
         BackColor = Color.Black;
         Opacity = MinHitTestOpacity; // layered + hit-testable, effectively invisible
 
@@ -101,19 +90,7 @@ sealed class TouchOverlay : Form
     }
 
     static bool IsMouseButtonDown() =>
-        ((NativeMethods.GetAsyncKeyState(NativeMethods.VK_LBUTTON) | NativeMethods.GetAsyncKeyState(NativeMethods.VK_RBUTTON)) & 0x8000) != 0;
-
-    protected override bool ShowWithoutActivation => true;
-
-    protected override CreateParams CreateParams
-    {
-        get
-        {
-            var cp = base.CreateParams;
-            cp.ExStyle |= NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_NOACTIVATE;
-            return cp;
-        }
-    }
+        NativeMethods.IsKeyDown(NativeMethods.VK_LBUTTON) || NativeMethods.IsKeyDown(NativeMethods.VK_RBUTTON);
 
     protected override void OnVisibleChanged(EventArgs e)
     {
@@ -139,12 +116,12 @@ sealed class TouchOverlay : Form
     {
         switch (m.Msg)
         {
-            case WM_DPICHANGED:
+            case NativeMethods.WM_DPICHANGED:
                 // Keep the exact pixel bounds we set; there is nothing to rescale.
                 m.Result = IntPtr.Zero;
                 return;
 
-            case WM_SETCURSOR:
+            case NativeMethods.WM_SETCURSOR:
                 if (HideCursor)
                 {
                     // Hide the arrow while idle so we don't override the game's hidden cursor.
@@ -154,10 +131,10 @@ sealed class TouchOverlay : Form
                 }
                 break; // otherwise leave it to Windows (normal arrow)
 
-            case WM_POINTERDOWN:
-            case WM_POINTERUPDATE:
-            case WM_POINTERUP:
-            case WM_POINTERCAPTURECHANGED:
+            case NativeMethods.WM_POINTERDOWN:
+            case NativeMethods.WM_POINTERUPDATE:
+            case NativeMethods.WM_POINTERUP:
+            case NativeMethods.WM_POINTERCAPTURECHANGED:
                 // Not passed to DefWindowProc, so Windows doesn't also turn the touch into a mouse event.
                 HandlePointer(m.Msg, (int)(m.WParam.ToInt64() & 0xFFFF));
                 m.Result = IntPtr.Zero;
@@ -168,7 +145,7 @@ sealed class TouchOverlay : Form
 
     void HandlePointer(int msg, int id)
     {
-        if (msg == WM_POINTERCAPTURECHANGED)
+        if (msg == NativeMethods.WM_POINTERCAPTURECHANGED)
         {
             _engine.Cancel(id);
             return;
@@ -194,17 +171,17 @@ sealed class TouchOverlay : Form
 
         switch (msg)
         {
-            case WM_POINTERDOWN:
+            case NativeMethods.WM_POINTERDOWN:
                 _restore.Stop();
                 SetPassThrough(true); // let the injected click reach the game under us
                 _engine.Down(id, pt);
                 break;
 
-            case WM_POINTERUPDATE:
+            case NativeMethods.WM_POINTERUPDATE:
                 _engine.Update(id, pt);
                 break;
 
-            case WM_POINTERUP:
+            case NativeMethods.WM_POINTERUP:
                 _engine.Up(id, pt);
                 break;
         }
@@ -231,13 +208,13 @@ sealed class TouchOverlay : Form
         _restore.Stop();
         _restore.Start();
 
-        if (msg == WM_POINTERDOWN && wasOpaque)
+        if (msg == NativeMethods.WM_POINTERDOWN && wasOpaque)
         {
             Inject.Move(pt);
             Inject.LeftDown(pt);
             _mouseDownInjected = true;
         }
-        else if (msg == WM_POINTERUP && _mouseDownInjected)
+        else if (msg == NativeMethods.WM_POINTERUP && _mouseDownInjected)
         {
             Inject.LeftUp(pt);
             _mouseDownInjected = false;
