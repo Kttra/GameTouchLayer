@@ -6,32 +6,30 @@ Many PC games ignore touch input or handle it badly. GameTouchLayer sits on top 
 
 ## How it works
 
-1. A small tray app polls the foreground window and checks whether it belongs to one of your configured games.
-2. While a configured game is in the foreground, a full-screen, invisible overlay is shown over the selected monitor (the one the game is on, by default). It does not take focus away from the game.
-3. The overlay receives the raw touch, so the game never sees the touch itself. Windows therefore doesn't also turn it into its own mouse event.
+1. A small tray app polls the foreground window and checks whether it belongs to one of your configured games
+2. While a configured game is in the foreground, a full-screen, invisible overlay is shown over the selected monitor (the one the game is on, by default). It does not take focus away from the game
+3. The overlay receives the raw touch, so the game never sees the touch itself. Windows therefore doesn't also turn it into its own mouse event
 4. Each touch is replayed as real mouse input (move, left button down, left button up)
-5. When the game loses focus, the overlay hides again.
+5. When the game loses focus, the overlay is hidden
 
 Touch behavior:
 
 - **Taps:** the cursor stays pinned at the touch-down point until your finger moves more than 24 pixels (adjustable)
 - **Drags:** once past that threshold, the cursor follows your finger with the button held down
 - **Mouse:** a real mouse still works. The overlay steps aside when it detects mouse input
-- **Single touch:** only one finger is tracked for clicks and drags, and extra fingers are ignored.
+- **Single touch:** only one finger is tracked for clicks and drags, and extra fingers are ignored
 - **Optional gestures (off by default):**
-  - **Right-click:** press and hold without moving for about half a second (500 ms by default, adjustable).
-  - **Scroll:** drag with two fingers. It uses the mouse wheel in the touch-style direction (fingers down scrolls up), horizontally too.
-
-  Turning a gesture on means the left button press is held back until GameTouchLayer knows what the touch is: a tap is sent when you lift your finger, and a drag starts as soon as you move past the threshold. With right-click on, holding a finger still sends a right click instead of holding the left button down. With only scroll on, a held finger presses after a split second (about 0.12 s) if no second finger joined in.
+  - **Right-click:** press and hold without moving for about half a second (500 ms by default, adjustable)
+  - **Scroll:** drag with two fingers. It uses the mouse wheel in the touch-style direction (fingers down scrolls up), horizontally too
 
 ## Usage
 
 Run the app and it sits in the system tray. Right click the tray icon for:
 
-- **Show:** open the small GameTouchLayer window (you can also double-click the tray icon). Closing that window hides it again; the app keeps running in the tray.
-- **Enabled:** turn the overlay on or off without exiting.
-- **Settings:** edit the games, defaults, per-game options, and general options.
-- **Exit:** quit.
+- **Show:** open the small GameTouchLayer window (you can also double-click the tray icon). Closing that window hides it again; the app keeps running in the tray
+- **Enabled:** turn the overlay on or off without exiting
+- **Settings:** edit the games, defaults, per-game options, and general options
+- **Exit:** quit
 
 I created this project to make Persona 5: The Phantom X (P5X) playable on touchscreen devices running Windows. Since the PC version doesn't support touch input properly, this utility bridges the gap by translating touchscreen interactions into mouse input through an invisible overlay. While originally developed for P5X, the project may be useful for other games or apps with similar limitations. Here's a demonstration of the utility running with Persona 5: The Phantom X
 
@@ -55,7 +53,7 @@ Games are matched by **process name** — the executable's name without `.exe`, 
 | Right-click / Scroll gestures | Both off | See [touch behavior](#how-it-works). Right-click hold time: 200-2000 ms, default 500; moving past the drag distance cancels it and starts a drag. |
 | Hide mouse cursor over overlay | On | Swaps the system pointer for a blank one while the overlay is up (GameTouchLayer restores it on hide or exit; a killed app restores on next launch). In-game cursors are unaffected. Turn off to see the Windows arrow. |
 
-**Per-game settings:** tick **Use custom settings for this game** to give a game its own monitor, drag distance, gestures and cursor setting. Games without custom settings follow the defaults; removing a game removes its custom settings.
+**Per-game settings:** tick **Use custom settings for this game** to give a game its own monitor, drag distance, gestures and cursor setting. Games without custom settings follow the defaults. Removing a game removes its custom settings.
 
 **General options:**
 
@@ -68,11 +66,11 @@ Games are matched by **process name** — the executable's name without `.exe`, 
 | Toggle Enabled hotkey | None | Global hotkey for flipping **Enabled** from anywhere. See [Toggle hotkey](#toggle-hotkey) below. |
 | Overlay opacity | 0% (invisible) | Raise temporarily to see where the overlay is. 0% keeps a tiny minimum alpha (~0.6%) because Windows won't deliver input to a fully transparent window. |
 | Enable toggle button | Top right corner | `Touch: ON/OFF` button in the chosen corner while a game is in front; opacity 10-100%, default 60. Set to `Hidden` to disable. |
-| Show active app label | Top right corner | Label such as `GameTouchLayer: P5X` in the chosen corner; box opacity 0-100%, default 10 (text stays solid). Set to `Hidden` to disable. |
+| Show active app label | Top right corner | Label such as `GameTouchLayer: P5X` in the chosen corner. Box opacity 0-100%, default 10 (text stays solid). Set to `Hidden` to disable. |
 
 #### Toggle hotkey
 
-**Setting it:** click the hotkey box (or focus it and press Space), then press the key or combination you want. A plain key such as `F10` or a letter works, as does anything with Ctrl, Alt, Shift or Win. **Clear** removes it.
+**Setting it:** click the hotkey box, then press the key or combination you want. A plain key such as `F10` or a letter works, as does anything with Ctrl, Alt, Shift or Win. **Clear** removes it.
 
 While the box says "Press any key...", GameTouchLayer blocks the whole keyboard so Windows shortcuts (such as Win+L) don't fire while you record. Clicking elsewhere cancels without changing the hotkey, and recording stops by itself after 8 seconds. Ctrl+Alt+Del is the one combination that can't be captured.
 
