@@ -2,10 +2,7 @@ using System.ComponentModel;
 
 namespace GameTouchLayer.Settings;
 
-/// <summary>
-/// Editor for one <see cref="GameProfile"/> (monitor, drag distance, gestures, cursor). Used both for the
-/// defaults that apply to every game and for a single game's override.
-/// </summary>
+/// <summary>Editor for one <see cref="GameProfile"/>; used for the defaults and for a single game's override.</summary>
 sealed class ProfileEditor : UserControl
 {
     readonly ComboBox _monitor = new() { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList };
@@ -84,8 +81,7 @@ sealed class ProfileEditor : UserControl
         Controls.Add(layout);
     }
 
-    // Deliberately returns a new snapshot of the controls on every read (callers store or clone it), so the
-    // WinForms analyzer's "cache it" advice (WFO2000) doesn't apply. Hidden from the designer, so it is never serialized.
+    // Returns a fresh snapshot on every read, so the analyzer's "cache it" advice (WFO2000) doesn't apply.
 #pragma warning disable WFO2000
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]

@@ -29,8 +29,7 @@ static class Inject
 
     static void Send(Point p, uint buttonFlag)
     {
-        // Map onto the whole virtual desktop (not just the primary monitor) so injected input
-        // lands correctly on any monitor, including ones left of / above the primary (negative coords).
+        // Map onto the whole virtual desktop so any monitor works, including negative coordinates.
         int vx = NativeMethods.GetSystemMetrics(NativeMethods.SM_XVIRTUALSCREEN), vy = NativeMethods.GetSystemMetrics(NativeMethods.SM_YVIRTUALSCREEN);
         int vw = NativeMethods.GetSystemMetrics(NativeMethods.SM_CXVIRTUALSCREEN), vh = NativeMethods.GetSystemMetrics(NativeMethods.SM_CYVIRTUALSCREEN);
         var input = new INPUT

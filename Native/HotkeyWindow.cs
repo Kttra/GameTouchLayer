@@ -1,9 +1,6 @@
 namespace GameTouchLayer.Native;
 
-/// <summary>
-/// Invisible message-only window that owns the global hotkey registration and raises
-/// <see cref="Pressed"/> when it is used (works while a game has focus).
-/// </summary>
+/// <summary>Message-only window that owns the global hotkey and raises <see cref="Pressed"/>.</summary>
 sealed class HotkeyWindow : NativeWindow, IDisposable
 {
     const int WM_HOTKEY = 0x0312;
@@ -21,8 +18,8 @@ sealed class HotkeyWindow : NativeWindow, IDisposable
     }
 
     /// <summary>
-    /// Registers <paramref name="hotkey"/> (replacing any previous one); null just unregisters.
-    /// Returns false if Windows refused it, usually because another app already uses that combination.
+    /// Registers <paramref name="hotkey"/> (null just unregisters). Returns false if Windows refused it,
+    /// usually because another app uses that combination.
     /// </summary>
     public bool Register(Hotkey? hotkey)
     {

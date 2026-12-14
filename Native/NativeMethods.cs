@@ -34,10 +34,8 @@ struct MOUSEINPUT
     public IntPtr dwExtraInfo;
 }
 
-// The native INPUT is a union, but only the mouse member is used here and MOUSEINPUT is the largest member,
-// so a plain sequential struct has the right size. Sequential layout also puts `mi` at its natural alignment
-// (offset 8 on 64-bit because MOUSEINPUT holds a pointer-sized field, 4 on 32-bit), so this is correct on
-// x86, x64 and ARM64 alike, unlike a hard-coded field offset.
+// INPUT is a union, but only the mouse member is used and it is the largest, so a sequential struct
+// has the right size and alignment on x86, x64 and ARM64.
 [StructLayout(LayoutKind.Sequential)]
 struct INPUT
 {

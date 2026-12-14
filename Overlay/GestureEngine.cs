@@ -18,8 +18,7 @@ readonly record struct GestureOptions(int DragThreshold, bool RightClick, bool S
 /// <summary>
 /// Turns touch events into mouse input.
 ///
-/// With both gestures off a touch is a plain left-button press, held until the finger lifts
-/// (moving more than the drag distance turns it into a drag).
+/// With both gestures off, a touch is a plain left-button press.
 ///
 /// With a gesture on, the press is held back until we know what the touch is:
 ///  - lift before anything else  -> a tap (left click)

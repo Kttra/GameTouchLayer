@@ -16,10 +16,8 @@ static class Elevation
     }
 
     /// <summary>
-    /// Starts another copy of this app with administrator rights (shows the UAC prompt).
-    /// Returns false if that wasn't possible: the prompt was declined, or the app is running
-    /// through <c>dotnet run</c> so there is no GameTouchLayer.exe to relaunch.
-    /// The caller should exit when this returns true.
+    /// Relaunches this app with administrator rights (UAC prompt). Returns false if declined or running
+    /// through <c>dotnet run</c>; the caller should exit when it returns true.
     /// </summary>
     public static bool RelaunchElevated()
     {

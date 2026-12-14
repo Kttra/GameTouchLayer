@@ -49,8 +49,7 @@ static class Program
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
 
-                // If an earlier copy was killed while the pointer was hidden, bring the normal cursors back,
-                // and make sure they are restored when this copy exits.
+                // Restore the cursors if an earlier copy was killed while hiding them, and again on exit.
                 CursorHider.ForceRestore();
                 AppDomain.CurrentDomain.ProcessExit += (_, _) => CursorHider.Restore();
 

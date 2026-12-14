@@ -31,18 +31,12 @@ sealed class AppSettings
     /// <summary>Process names (no .exe) that should get the touch bridge.</summary>
     public List<string> Processes { get; set; } = new() { "P5X" };
 
-    /// <summary>
-    /// Games that use their own monitor / drag distance / gestures instead of the defaults below.
-    /// Keyed by process name (case-insensitive). Games not listed here use the defaults.
-    /// </summary>
+    /// <summary>Per-game overrides of the defaults below, keyed by process name (case-insensitive).</summary>
     public Dictionary<string, GameProfile> GameOverrides { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     // ---- defaults for every game (can be overridden per game) ----
 
-    /// <summary>
-    /// Which monitor the overlay covers: "primary", "game" (whichever monitor the game window is on),
-    /// or a display device name such as "\\.\DISPLAY1".
-    /// </summary>
+    /// <summary>Monitor the overlay covers: "primary", "game" (where the game window is), or a device name like "\\.\DISPLAY1".</summary>
     public string Monitor { get; set; } = MonitorGame;
 
     /// <summary>Pixels the finger may move before a tap turns into a drag.</summary>
@@ -65,10 +59,7 @@ sealed class AppSettings
     /// <summary>Restart elevated (UAC prompt) so input can be sent to games that run as administrator.</summary>
     public bool RunAsAdministrator { get; set; } = false;
 
-    /// <summary>
-    /// Off (default): open a normal window at launch, which some launchers (for example Winhanced)
-    /// need in order to notice that the app started. On: start hidden in the tray.
-    /// </summary>
+    /// <summary>Off: show a window at launch (some launchers, e.g. Winhanced, need one). On: start hidden in the tray.</summary>
     public bool StartMinimized { get; set; } = false;
 
     /// <summary>Keep the GameTouchLayer window and the Settings window above other windows. On by default.</summary>
@@ -89,10 +80,7 @@ sealed class AppSettings
     /// <summary>How opaque the black box behind the app label is, in percent (0-100). The text stays solid.</summary>
     public int AppNameBoxOpacityPercent { get; set; } = DefaultAppNameBoxOpacity;
 
-    /// <summary>
-    /// Where to show a small on-screen button that turns touch routing on/off (click or tap it in-game).
-    /// None = hidden (shown as "Hidden" in the settings dialog); when it shares a corner with the app label, the label sits above the button.
-    /// </summary>
+    /// <summary>Corner for the on-screen toggle button. None = hidden. In a shared corner the app label sits above it.</summary>
     public ScreenCorner ToggleButtonPosition { get; set; } = ScreenCorner.TopRight;
 
     /// <summary>How opaque the on-screen toggle button is, in percent (10-100).</summary>
@@ -124,7 +112,7 @@ sealed class AppSettings
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-    // This app's own process name(s): the overlay and its windows would otherwise count as "the game" and cover themselves.
+    // This app's own process names, so its windows never count as the game.
     static readonly string[] OwnProcessNames = BuildOwnProcessNames();
 
     static string[] BuildOwnProcessNames()
@@ -190,10 +178,7 @@ sealed class AppSettings
         GameOverrides = cleaned;
     }
 
-    /// <summary>
-    /// Set when settings.json existed but couldn't be read. The file is moved aside (so the next save can't
-    /// overwrite it) and the defaults are used; the tray shows this text once at startup.
-    /// </summary>
+    /// <summary>Set when settings.json couldn't be read: the file is moved aside, defaults are used, and the tray shows this once.</summary>
     public static string? LoadProblem { get; private set; }
 
     public static AppSettings Load()
@@ -240,7 +225,7 @@ sealed class AppSettings
             Sanitize();
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
 
-            // Write beside the real file and swap it in, so a crash or power loss mid-write can't leave a half-written settings.json.
+            // Write to a temp file and swap it in so a crash can't leave a half-written file.
             string temp = FilePath + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(this, JsonOptions));
             File.Move(temp, FilePath, overwrite: true);

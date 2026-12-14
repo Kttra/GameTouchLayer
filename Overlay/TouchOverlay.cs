@@ -5,9 +5,8 @@ using GameTouchLayer.Settings;
 namespace GameTouchLayer.Overlay;
 
 /// <summary>
-/// Near-invisible full-screen window that receives the native touch (WM_POINTER) so the game
-/// never sees it, then replays it as real mouse input. How touches become clicks, drags,
-/// right-clicks and scrolls is handled by <see cref="GestureEngine"/>.
+/// Near-invisible full-screen window that receives touch (WM_POINTER) and replays it as mouse input.
+/// <see cref="GestureEngine"/> decides how touches become clicks, drags, right-clicks and scrolls.
 /// </summary>
 sealed class TouchOverlay : Form
 {
@@ -26,8 +25,7 @@ sealed class TouchOverlay : Form
     long _ignoreMouseUntil;
     readonly System.Windows.Forms.Timer _restore = new();
 
-    // A layered window at alpha 0 stops receiving input, so the overlay never goes below ~1/255
-    // (still invisible in practice). Settings opacity 0 maps to this floor.
+    // A layered window at alpha 0 gets no input, so opacity never goes below ~1/255.
     const double MinHitTestOpacity = 1.5 / 255;
 
     public bool TouchActive => _engine.Active;
@@ -37,7 +35,7 @@ sealed class TouchOverlay : Form
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool HideCursor { get; set; } = true;
 
-    /// <summary>Touch behavior for the game currently in front (drag distance, gestures). Applies from the next touch.</summary>
+    /// <summary>Gesture options for the game in front; applies from the next touch.</summary>
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public GestureOptions Gestures
@@ -63,9 +61,7 @@ sealed class TouchOverlay : Form
         {
             _restore.Stop();
 
-            // Once the overlay is click-through, the mouse-up that ends an injected press usually goes to the
-            // game, not to us, so the flag can't wait for it. If a button is still held, look again shortly;
-            // if not, the press is over.
+            // The mouse-up usually goes to the game, not us, so poll until the button is released.
             if (_mouseDownInjected)
             {
                 if (IsMouseButtonDown())
@@ -85,13 +81,9 @@ sealed class TouchOverlay : Form
         };
     }
 
-    // While the overlay was click-through the game owned the pointer and picked its own cursor image. Once
-    // the overlay is opaque again Windows keeps showing that cursor until the mouse next moves, and a plain
-    // SetCursor from here is ignored because the cursor still belongs to the game's input queue. So: put the
-    // blank system cursors back in case they were reloaded, then wiggle the pointer one pixel and back. The
-    // moves make Windows hit-test again, hand the cursor to the overlay and send it WM_SETCURSOR, which
-    // blanks it (a move to the exact same spot can be dropped, hence the wiggle). Mouse input right after is
-    // ignored so these moves can't make the overlay step aside again.
+    // After a touch the game still owns the cursor, and SetCursor alone is ignored. Re-apply the blank
+    // cursors and wiggle the pointer 1px so Windows re-hit-tests and sends the overlay WM_SETCURSOR.
+    // Mouse input is ignored briefly so the wiggle doesn't make the overlay step aside.
     void HideStaleCursor()
     {
         if (!HideCursor) return;
@@ -144,8 +136,7 @@ sealed class TouchOverlay : Form
         switch (m.Msg)
         {
             case WM_DPICHANGED:
-                // The overlay has no content to rescale; keep the exact pixel bounds we set when
-                // it is moved onto a monitor with a different DPI.
+                // Keep the exact pixel bounds we set; there is nothing to rescale.
                 m.Result = IntPtr.Zero;
                 return;
 
@@ -163,8 +154,7 @@ sealed class TouchOverlay : Form
             case WM_POINTERUPDATE:
             case WM_POINTERUP:
             case WM_POINTERCAPTURECHANGED:
-                // Handled here and NOT passed to DefWindowProc, so Windows does not
-                // promote the touch to a mouse event on top of what we inject.
+                // Not passed to DefWindowProc, so Windows doesn't also turn the touch into a mouse event.
                 HandlePointer(m.Msg, (int)(m.WParam.ToInt64() & 0xFFFF));
                 m.Result = IntPtr.Zero;
                 return;

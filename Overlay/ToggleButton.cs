@@ -4,9 +4,8 @@ using GameTouchLayer.Settings;
 namespace GameTouchLayer.Overlay;
 
 /// <summary>
-/// Small always-on-top button, shown in a corner while a configured game is in front, that you can
-/// click or tap to turn touch routing on or off. It never takes focus away from the game, and it
-/// stays visible while routing is off so you can turn it back on.
+/// Small always-on-top button in a corner while a configured game is in front; click or tap it to toggle
+/// touch routing. It never takes focus from the game and stays visible while routing is off.
 /// </summary>
 sealed class ToggleButton : Form
 {

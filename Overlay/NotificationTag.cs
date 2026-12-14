@@ -5,13 +5,9 @@ using GameTouchLayer.Settings;
 namespace GameTouchLayer.Overlay;
 
 /// <summary>
-/// Transient toast-style notification shown when the toggle hotkey switches touch routing, in
-/// the top-right corner of the monitor the cursor is on, where a Windows notification appears.
-/// It replaces the tray balloon tip, which the shell delays or swallows when several are
-/// requested in quick succession. The window is reused: pressing the hotkey again only updates
-/// its text and restarts the hide timer, so notifications never stack and a stale one never
-/// lingers. Click-through (like the app label), so it can't steal touches or focus from the
-/// game; it dismisses itself after a moment.
+/// Toast shown when the toggle hotkey switches touch routing, in the top-right of the cursor's monitor.
+/// It replaces the tray balloon, which the shell delays or swallows. The window is reused, so toasts never
+/// stack, and it is click-through so it can't steal touches or focus from the game.
 /// </summary>
 sealed class NotificationTag : Form
 {
@@ -60,8 +56,8 @@ sealed class NotificationTag : Form
         // Roughly a Windows toast at 100% scaling; AutoScaleMode.Dpi scales it with the display.
         ClientSize = new Size(320, 96);
         BackColor = Bg;
-        // WS_EX_TRANSPARENT only lets mouse and touch input through to other processes on a layered window.
-        // WinForms makes the window layered as soon as its opacity is below 1; 0.99 is visually identical.
+        // WS_EX_TRANSPARENT only works on layered windows, and WinForms makes a window layered when
+        // opacity < 1; 0.99 looks identical.
         Opacity = 0.99;
         _hide.Tick += (_, _) =>
         {
@@ -96,8 +92,7 @@ sealed class NotificationTag : Form
         // Position before showing, so the toast never flashes at its old or default spot first.
         PlaceAt(screen, corner, edgeOffset);
         if (!Visible) Show();
-        // Moving onto a monitor with a different DPI rescales the window, so the size used above may be stale.
-        // Place again with the final size, otherwise the toast can hang off the screen edge.
+        // A DPI change rescales the window; place again so it can't hang off the screen edge.
         PlaceAt(screen, corner, edgeOffset);
 
         Raise();

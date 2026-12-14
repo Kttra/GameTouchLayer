@@ -6,10 +6,8 @@ using GameTouchLayer.Settings;
 namespace GameTouchLayer.Overlay;
 
 /// <summary>
-/// Small click-through label shown in a corner of the screen while a configured game is in front.
-/// It is its own window (the touch overlay is nearly transparent, so anything drawn inside it would be
-/// invisible) and is drawn with per-pixel alpha, so the black box behind the text can be made more or
-/// less see-through while the text itself stays solid.
+/// Small click-through label in a screen corner while a configured game is in front. It is its own window
+/// drawn with per-pixel alpha, so the box can be see-through while the text stays solid.
 /// </summary>
 sealed class AppLabel : Form
 {
@@ -41,8 +39,7 @@ sealed class AppLabel : Form
         get
         {
             var cp = base.CreateParams;
-            // Layered (we draw it ourselves with per-pixel alpha), click-through and never activated,
-            // so it can't interfere with touch or the game.
+            // Layered, click-through and never activated, so it can't interfere with touch or the game.
             cp.ExStyle |= NativeMethods.WS_EX_LAYERED
                         | NativeMethods.WS_EX_TOOLWINDOW
                         | NativeMethods.WS_EX_NOACTIVATE
@@ -62,8 +59,8 @@ sealed class AppLabel : Form
     }
 
     /// <summary>
-    /// Shows (or updates) the label with <paramref name="text"/> in the chosen corner of <paramref name="screen"/>.
-    /// <paramref name="edgeOffset"/> pushes it away from the top/bottom edge so another window can share the corner.
+    /// Shows or updates the label in a corner of <paramref name="screen"/>; <paramref name="edgeOffset"/>
+    /// leaves room for another window in the same corner.
     /// </summary>
     public void ShowAtCorner(string text, Rectangle screen, ScreenCorner corner, int edgeOffset = 0)
     {
@@ -79,8 +76,7 @@ sealed class AppLabel : Form
 
         if (!IsHandleCreated)
         {
-            // Create the window on the monitor it will appear on, so it starts out with that monitor's DPI
-            // instead of the primary monitor's, then draw it for that DPI.
+            // Create the window on its target monitor so it starts with that monitor's DPI.
             Location = CornerLayout.Place(screen, Size, corner, edgeOffset);
             _ = Handle; // the window has to exist before we can draw into it
             _dirty = true;
@@ -90,7 +86,7 @@ sealed class AppLabel : Form
         PlaceInCorner();
         if (!Visible) Show();
 
-        // Moving onto a monitor with a different DPI changes what size the bitmap should be: redraw and place again.
+        // A DPI change means a different bitmap size: redraw and place again.
         if (CurrentDpi() != _renderedDpi)
         {
             Render();
@@ -123,8 +119,7 @@ sealed class AppLabel : Form
     {
         if (m.Msg == WM_DPICHANGED)
         {
-            // The size comes from the bitmap we draw, so don't let WinForms rescale the window to the
-            // suggested rectangle. Redraw for the new DPI and put the label back in its corner instead.
+            // The size comes from our bitmap, so don't let WinForms rescale; redraw for the new DPI instead.
             m.Result = IntPtr.Zero;
             if (Visible && CurrentDpi() != _renderedDpi)
             {

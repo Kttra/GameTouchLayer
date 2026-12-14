@@ -3,10 +3,8 @@ using GameTouchLayer.Native;
 namespace GameTouchLayer.Tray;
 
 /// <summary>
-/// A small normal window for GameTouchLayer. By default the app only lives in the tray, but some
-/// launchers (for example Winhanced) need to see a window to know the app has started, so the
-/// "Start minimized to the tray" setting can turn this window on at launch.
-/// Closing it just hides it to the tray; use Exit to quit.
+/// Small normal window. The app otherwise lives in the tray, but some launchers (e.g. Winhanced) need a
+/// window to see it started, so "Start minimized" can turn this on at launch. Closing it hides it to the tray.
 /// </summary>
 sealed class MainForm : Form
 {

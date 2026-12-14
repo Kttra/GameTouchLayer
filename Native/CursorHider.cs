@@ -1,16 +1,9 @@
 namespace GameTouchLayer.Native;
 
 /// <summary>
-/// Hides the Windows mouse pointer everywhere by swapping the system cursor images for a blank one,
-/// and puts the user's real cursors back afterwards.
-///
-/// Why this is needed: while a touch is being replayed the overlay steps aside so the click reaches the
-/// game, which means the game (not the overlay) decides what the pointer looks like, and it shows the
-/// normal arrow. Replacing the system cursors hides it no matter which window is underneath.
-/// Cursors that a game draws itself (its own custom cursor image) are not affected.
-///
-/// The swap only lasts for the Windows session, and <see cref="ForceRestore"/> is called at every launch
-/// so a copy that was killed while the pointer was hidden can't leave it invisible.
+/// Hides the Windows pointer by swapping the system cursors for a blank one. Needed because the overlay
+/// steps aside during a touch, so the game decides what the pointer looks like. Cursors a game draws
+/// itself are not affected. <see cref="ForceRestore"/> runs at launch in case a killed copy left it hidden.
 /// </summary>
 static class CursorHider
 {
@@ -41,11 +34,7 @@ static class CursorHider
         _hidden = true;
     }
 
-    /// <summary>
-    /// Swaps the blank cursors in again if they are currently hidden. Something outside this app (a game, a
-    /// touch/mouse input-mode switch, a settings broadcast) can reload the user's cursor scheme and bring the
-    /// white arrow back while <see cref="_hidden"/> still says hidden, so this is called after every touch.
-    /// </summary>
+    /// <summary>Re-applies the blank cursors if hidden; something may have reloaded the cursor scheme.</summary>
     public static void Reapply()
     {
         if (_hidden) Apply();
@@ -73,7 +62,7 @@ static class CursorHider
         ForceRestore();
     }
 
-    /// <summary>Reloads the user's cursor scheme whether or not this copy hid it (also repairs a previous copy that was killed).</summary>
+    /// <summary>Reloads the user's cursor scheme, even if this copy didn't hide it.</summary>
     public static void ForceRestore()
     {
         NativeMethods.SystemParametersInfo(SPI_SETCURSORS, 0, IntPtr.Zero, 0);

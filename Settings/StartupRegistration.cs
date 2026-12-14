@@ -8,10 +8,7 @@ static class StartupRegistration
     const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     const string ValueName = "GameTouchLayer";
 
-    /// <summary>
-    /// Turns "start with Windows" on or off. Returns false if it couldn't be applied, for example when
-    /// the app is being run through <c>dotnet run</c> (there is no GameTouchLayer.exe to register).
-    /// </summary>
+    /// <summary>Turns "start with Windows" on or off. False if it couldn't be applied, e.g. under <c>dotnet run</c>.</summary>
     public static bool Apply(bool enabled)
     {
         try

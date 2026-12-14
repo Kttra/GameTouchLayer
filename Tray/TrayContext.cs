@@ -8,8 +8,7 @@ namespace GameTouchLayer.Tray;
 /// <summary>Tray icon + logic that shows the overlay only while the game is in the foreground.</summary>
 sealed class TrayContext : ApplicationContext
 {
-    // Process names (no .exe) that get the touch bridge. Loaded from / saved to
-    // %AppData%\GameTouchLayer\settings.json and editable via the tray menu's Settings item.
+    // Loaded from / saved to %AppData%\GameTouchLayer\settings.json.
     readonly AppSettings _settings = AppSettings.Load();
     bool _settingsOpen;
     string _activeProcess = ""; // last configured game seen in the foreground (for per-game settings and the app label)
@@ -39,8 +38,8 @@ sealed class TrayContext : ApplicationContext
         _toggle.CheckedChanged += (_, _) =>
         {
             _enabled = _toggle.Checked;
-            bool notify = _hotkeyNotifyPending; // only the hotkey gets a toast; overlay/main-form/menu toggles stay quiet
-            _hotkeyNotifyPending = false;       // cleared first, so nothing below can leave it set for the next manual toggle
+            bool notify = _hotkeyNotifyPending; // only the hotkey gets a toast
+            _hotkeyNotifyPending = false;       // clear first so it can't stick for the next manual toggle
             _main.SetRoutingState(_enabled);
             _toggleButton.SetState(_enabled); // update the on-screen button now, not on the next 300 ms poll
             if (notify) ShowToggleNotification(_enabled);
@@ -175,12 +174,8 @@ sealed class TrayContext : ApplicationContext
         finally { _hotkeyNotifyPending = false; }
     }
 
-    // Toggle notification: a toast-style window in the top-right corner of the monitor the
-    // cursor is on — where the user is looking — like a Windows notification. Only the hotkey
-    // triggers it, and only when the on-screen toggle button isn't up to show the state itself. The
-    // tray balloon it replaces is unreliable — the shell delays or swallows balloons requested
-    // in quick succession — while these windows are reused, so the latest state always shows
-    // at once and never lingers or stacks.
+    // Toast in the top-right of the cursor's monitor. Shown only for the hotkey, and only when the
+    // toggle button isn't already showing the state.
     void ShowToggleNotification(bool enabled)
     {
         if (_toggleButton.Visible) return; // the toggle button is already showing the state on screen
@@ -244,7 +239,7 @@ sealed class TrayContext : ApplicationContext
     {
         _gameInForeground = IsTargetForeground();
         UpdateOverlayCore();
-        // The overlay steps aside during a touch, so the game would show its own arrow; hide the system pointer while the overlay is up.
+        // Hide the system pointer while the overlay is up (it steps aside during touches).
         CursorHider.Set(_overlay.Visible && _overlay.HideCursor);
         UpdateAppLabel();
         UpdateToggleButton();
@@ -254,7 +249,7 @@ sealed class TrayContext : ApplicationContext
     // The app label shows whenever a configured game is in front (even while routing is off) unless its setting is Hidden.
     bool AppLabelWanted => _gameInForeground && _settings.AppNamePosition != ScreenCorner.None;
 
-    // The toggle button shows whenever a configured game is in front, even while routing is off (so you can turn it back on), unless its setting is Hidden.
+    // Shown whenever a configured game is in front, even while routing is off, unless Hidden.
     bool ToggleWanted => _gameInForeground && _settings.ToggleButtonPosition != ScreenCorner.None;
 
     // Both in the same corner: the label goes above the button.
@@ -269,7 +264,7 @@ sealed class TrayContext : ApplicationContext
             string text = _activeProcess.Length > 0 ? $"GameTouchLayer: {_activeProcess}" : "GameTouchLayer";
             var screen = ResolveScreen(_settings.ResolveProfile(_activeProcess).Monitor);
 
-            // At the top the label takes the corner and the button moves below it; at the bottom the button keeps the corner and the label sits above it.
+            // When stacked at the bottom the label goes above the button; at the top the button moves below it.
             int offset = Stacked && CornerLayout.IsBottom(position) ? _toggleButton.Height + StackGap : 0;
             _appLabel.ShowAtCorner(text, screen.Bounds, position, offset);
             _appLabel.Raise(); // keep it above the overlay, which may have been shown after it
@@ -336,8 +331,7 @@ sealed class TrayContext : ApplicationContext
         }
     }
 
-    // The poll runs every 300 ms but the foreground window rarely changes, so the process lookup
-    // (which allocates a Process object) only happens when the window or its owner changes.
+    // Cache the process lookup; the foreground window rarely changes between polls.
     IntPtr _lastForegroundWindow;
     uint _lastForegroundPid;
     string _lastForegroundName = "";

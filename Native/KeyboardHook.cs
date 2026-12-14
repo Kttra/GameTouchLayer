@@ -3,10 +3,9 @@ using System.Runtime.InteropServices;
 namespace GameTouchLayer.Native;
 
 /// <summary>
-/// Low-level keyboard hook. While <see cref="Active"/> is on, every key event is swallowed before
-/// Windows can act on it — so system shortcuts (Win+L, Win+E, …) never fire while the app is busy
-/// listening for keys. Key-downs are reported through <see cref="KeyDown"/>.
-/// (Ctrl+Alt+Del is the one exception: Windows handles it before any hook sees it.)
+/// Low-level keyboard hook. While <see cref="Active"/> is on, every key is swallowed so system shortcuts
+/// (Win+L, Win+E, …) can't fire while listening; key-downs go to <see cref="KeyDown"/>.
+/// Ctrl+Alt+Del can't be blocked.
 /// </summary>
 sealed class KeyboardHook : IDisposable
 {
@@ -19,16 +18,13 @@ sealed class KeyboardHook : IDisposable
     readonly IntPtr _hook;
     bool _active;
 
-    // Modifier state tracked by the hook itself. GetAsyncKeyState can't be trusted here: keys this
-    // hook swallows never reach Windows, so the system may report a held Ctrl/Alt as released.
+    // Tracked here because swallowed keys never reach Windows, so GetAsyncKeyState can't be trusted.
     HotkeyModifiers _heldMods;
 
-    // Modifiers that were already held when listening began. Windows saw their key-downs, so their
-    // key-ups must reach Windows too, otherwise the modifier would stay stuck down.
+    // Modifiers held before listening began; their key-ups must reach Windows or they'd stay stuck.
     HotkeyModifiers _seededMods;
 
-    // The key that ended the last capture. Its auto-repeats and key-up are still swallowed, so the
-    // focused window never sees half a keypress (Esc closing the dialog, Space restarting recording).
+    // Key that ended the last capture; its repeats and key-up are swallowed so no half keypress leaks out.
     uint _capturedKey;
 
     public KeyboardHook()
@@ -55,8 +51,7 @@ sealed class KeyboardHook : IDisposable
         }
     }
 
-    // Both the generic codes and the left/right variants are listed: the hook reports the latter for
-    // physical presses, while injected input (and GetAsyncKeyState) may use the former.
+    // Generic and left/right codes: physical presses report the latter, injected input may use the former.
     static bool IsModifier(uint vk) =>
         vk is NativeMethods.VK_SHIFT or NativeMethods.VK_LSHIFT or NativeMethods.VK_RSHIFT
            or NativeMethods.VK_CONTROL or NativeMethods.VK_LCONTROL or NativeMethods.VK_RCONTROL
@@ -65,8 +60,7 @@ sealed class KeyboardHook : IDisposable
 
     static bool IsDown(int vk) => (NativeMethods.GetAsyncKeyState(vk) & 0x8000) != 0;
 
-    // While the hook is off, keys reach Windows normally, so the async state is accurate here —
-    // useful for modifiers the user is already holding when recording starts.
+    // The hook is off here, so the async state is accurate.
     static HotkeyModifiers SeedHeldModifiers()
     {
         var mods = HotkeyModifiers.None;

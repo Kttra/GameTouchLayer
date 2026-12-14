@@ -4,9 +4,8 @@ using GameTouchLayer.Native;
 namespace GameTouchLayer.Settings;
 
 /// <summary>
-/// Read-only text box for choosing a hotkey. Click it (or focus it and press Space), then press any
-/// key or combination: a plain letter, F-keys, Tab/Enter/Esc, or anything with Ctrl/Alt/Shift/Win.
-/// Clicking elsewhere cancels without changing it.
+/// Read-only box for choosing a hotkey: click it (or press Space), then press any key or combination.
+/// Clicking elsewhere cancels.
 /// </summary>
 sealed class HotkeyBox : TextBox
 {
@@ -15,9 +14,7 @@ sealed class HotkeyBox : TextBox
     Hotkey? _value;
     bool _recording;
 
-    // While recording, this hook swallows every key before Windows can act on it, so system
-    // shortcuts (Win+L, Win+E, …) don't fire and the combo below is the only thing that sees the keys.
-    // Created on first use rather than in the constructor, so the Visual Studio designer never installs one.
+    // Swallows keys while recording so system shortcuts don't fire. Created on first use so the designer never installs one.
     KeyboardHook? _hook;
 
     // Safety net: recording blocks the whole keyboard, so it never lasts longer than this.
@@ -90,8 +87,7 @@ sealed class HotkeyBox : TextBox
         StopRecording(); // clicked or tabbed away: cancel
     }
 
-    // Leave is not raised when the whole window is deactivated (clicking another app, the taskbar,
-    // Alt+Tab), but the focus loss is. Without this the hook would keep blocking the keyboard system-wide.
+    // Leave isn't raised when the whole window is deactivated; without this the hook would keep blocking the keyboard.
     protected override void OnLostFocus(EventArgs e)
     {
         base.OnLostFocus(e);
@@ -123,8 +119,7 @@ sealed class HotkeyBox : TextBox
         base.OnKeyDown(e);
     }
 
-    // Fallback capture for when the keyboard hook couldn't be installed: while recording, take every
-    // key before the dialog can use it, so Tab, Enter, Esc and plain letters can all be chosen.
+    // Fallback when the hook isn't installed: take every key before the dialog can use it.
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
         if (!_recording) return base.ProcessCmdKey(ref msg, keyData);
