@@ -137,7 +137,10 @@ sealed class SettingsForm : Form
         _running.DropDown += (_, _) => RefreshRunning();
         _running.SelectedIndexChanged += (_, _) =>
         {
-            if (_refreshing || _running.SelectedIndex <= 0) return;
+            if (_refreshing || _running.SelectedIndex <= 0)
+            {
+                return;
+            }
             AddName(_running.SelectedItem?.ToString());
             _refreshing = true;
             _running.SelectedIndex = 0;
@@ -363,14 +366,20 @@ sealed class SettingsForm : Form
     // Stores whatever is in the per-game editor for the game it was showing.
     void CommitCurrentGame()
     {
-        if (_currentGame == null) return;
+        if (_currentGame == null)
+        {
+            return;
+        }
         if (_customize.Checked) _overrides[_currentGame] = _gameEditor.Value;
         else _overrides.Remove(_currentGame);
     }
 
     void OnSelectionChanged()
     {
-        if (_suspendSelection) return;
+        if (_suspendSelection)
+        {
+            return;
+        }
 
         CommitCurrentGame();
 
@@ -398,7 +407,10 @@ sealed class SettingsForm : Form
 
     void OnCustomizeChanged()
     {
-        if (_loading || _currentGame == null) return;
+        if (_loading || _currentGame == null)
+        {
+            return;
+        }
 
         // Start from the defaults the first time a game is customized; show the defaults again when it isn't.
         if (!_customize.Checked || !_overrides.ContainsKey(_currentGame))
@@ -412,7 +424,10 @@ sealed class SettingsForm : Form
     void AddName(string? raw)
     {
         string name = AppSettings.Normalize(raw);
-        if (name.Length == 0) return;
+        if (name.Length == 0)
+        {
+            return;
+        }
 
         if (AppSettings.IsOwnProcess(name))
         {
@@ -445,7 +460,10 @@ sealed class SettingsForm : Form
     void RemoveSelected()
     {
         var indices = _list.SelectedIndices.Cast<int>().OrderByDescending(i => i).ToList();
-        if (indices.Count == 0) return;
+        if (indices.Count == 0)
+        {
+            return;
+        }
 
         // Drop the removed games' custom settings and don't write them back while the list changes.
         _suspendSelection = true;

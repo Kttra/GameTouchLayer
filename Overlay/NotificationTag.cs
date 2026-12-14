@@ -108,7 +108,10 @@ sealed class NotificationTag : Form
     /// <summary>Puts the toast back above the touch overlay (both are topmost, and whichever was shown last wins).</summary>
     public void Raise()
     {
-        if (!IsHandleCreated) return;
+        if (!IsHandleCreated)
+        {
+            return;
+        }
         NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
             NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
     }

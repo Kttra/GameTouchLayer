@@ -52,7 +52,10 @@ sealed class AppLabel : Form
     public void SetBoxOpacityPercent(int percent)
     {
         percent = AppSettings.ClampBoxOpacity(percent);
-        if (percent == _boxOpacityPercent) return;
+        if (percent == _boxOpacityPercent)
+        {
+            return;
+        }
         _boxOpacityPercent = percent;
         _dirty = true;
         if (Visible) Render();
@@ -97,7 +100,10 @@ sealed class AppLabel : Form
     /// <summary>Puts the label back above the touch overlay (both are topmost, and whichever was shown last wins).</summary>
     public void Raise()
     {
-        if (!IsHandleCreated) return;
+        if (!IsHandleCreated)
+        {
+            return;
+        }
         NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
             NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
     }

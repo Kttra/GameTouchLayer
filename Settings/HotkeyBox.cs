@@ -122,7 +122,10 @@ sealed class HotkeyBox : TextBox
     // Fallback when the hook isn't installed: take every key before the dialog can use it.
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        if (!_recording) return base.ProcessCmdKey(ref msg, keyData);
+        if (!_recording)
+        {
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
 
         Keys key = keyData & Keys.KeyCode;
 

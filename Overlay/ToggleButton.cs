@@ -65,7 +65,10 @@ sealed class ToggleButton : Form
     /// <summary>Updates the look to match whether touch routing is currently on.</summary>
     public void SetState(bool routingEnabled)
     {
-        if (_state == routingEnabled) return;
+        if (_state == routingEnabled)
+        {
+            return;
+        }
         _state = routingEnabled;
         _label.Text = routingEnabled ? "Touch: ON" : "Touch: OFF";
         BackColor = routingEnabled ? OnColor : OffColor;
@@ -90,7 +93,10 @@ sealed class ToggleButton : Form
     /// <summary>Puts the button back above the overlay (both are topmost, and whichever was shown last wins).</summary>
     public void Raise()
     {
-        if (!IsHandleCreated) return;
+        if (!IsHandleCreated)
+        {
+            return;
+        }
         NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
             NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
     }

@@ -108,13 +108,19 @@ sealed class TrayContext : ApplicationContext
 
     void OpenSettings()
     {
-        if (_settingsOpen) return;
+        if (_settingsOpen)
+        {
+            return;
+        }
         _settingsOpen = true;
         try
         {
             using var dlg = new SettingsForm(_settings);
             dlg.ApplyRequested += ApplyFrom; // Apply: keep the dialog open
-            if (dlg.ShowDialog() != DialogResult.OK) return;
+            if (dlg.ShowDialog() != DialogResult.OK)
+            {
+                return;
+            }
             ApplyFrom(dlg);                  // Save
         }
         finally { _settingsOpen = false; }
@@ -145,13 +151,19 @@ sealed class TrayContext : ApplicationContext
     // The setting takes effect by restarting elevated. Turning it off just stops asking on the next launch.
     void ApplyRunAsAdministrator(IWin32Window? owner)
     {
-        if (!_settings.RunAsAdministrator || Elevation.IsElevated()) return;
+        if (!_settings.RunAsAdministrator || Elevation.IsElevated())
+        {
+            return;
+        }
 
         var answer = MessageBox.Show(
             owner,
             "GameTouchLayer needs to restart to run as administrator. Restart now?",
             "GameTouchLayer", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-        if (answer != DialogResult.Yes) return;
+        if (answer != DialogResult.Yes)
+        {
+            return;
+        }
 
         if (Elevation.RelaunchElevated())
         {
@@ -294,14 +306,20 @@ sealed class TrayContext : ApplicationContext
     {
         if (string.Equals(monitor, AppSettings.MonitorGame, StringComparison.OrdinalIgnoreCase))
         {
-            if (_gameWindow != IntPtr.Zero) return Screen.FromHandle(_gameWindow);
+            if (_gameWindow != IntPtr.Zero)
+            {
+                return Screen.FromHandle(_gameWindow);
+            }
         }
         else if (!string.IsNullOrWhiteSpace(monitor)
                  && !string.Equals(monitor, AppSettings.MonitorPrimary, StringComparison.OrdinalIgnoreCase))
         {
             var match = Screen.AllScreens.FirstOrDefault(
                 s => string.Equals(s.DeviceName, monitor, StringComparison.OrdinalIgnoreCase));
-            if (match != null) return match;
+            if (match != null)
+            {
+                return match;
+            }
         }
         return Screen.PrimaryScreen ?? Screen.AllScreens[0];
     }
@@ -339,7 +357,10 @@ sealed class TrayContext : ApplicationContext
     bool IsTargetForeground()
     {
         IntPtr h = NativeMethods.GetForegroundWindow();
-        if (h == IntPtr.Zero) return false;
+        if (h == IntPtr.Zero)
+        {
+            return false;
+        }
         NativeMethods.GetWindowThreadProcessId(h, out uint pid);
 
         // A new process gets a new window handle, so the (handle, pid) pair also guards against a reused pid.

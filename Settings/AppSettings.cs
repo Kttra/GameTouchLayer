@@ -183,7 +183,10 @@ sealed class AppSettings
 
     public static AppSettings Load()
     {
-        if (!File.Exists(FilePath)) return new AppSettings();
+        if (!File.Exists(FilePath))
+        {
+            return new AppSettings();
+        }
 
         try
         {
