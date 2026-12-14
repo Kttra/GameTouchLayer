@@ -33,7 +33,7 @@ Run the app and it sits in the system tray. Right click the tray icon for:
 
 I created this project to make Persona 5: The Phantom X (P5X) playable on touchscreen devices running Windows. Since the PC version doesn't support touch input properly, this utility bridges the gap by translating touchscreen interactions into mouse input through an invisible overlay. While originally developed for P5X, the project may be useful for other games or apps with similar limitations. Here's a demonstration of the utility running for P5X:
 
-[![GameTouchLayer Demo](Media/app_demo.png)](Media/app_demo.mp4)
+https://github.com/user-attachments/assets/56658dfa-551e-4cfb-b979-7879ebfbc57c
 
 The video first demonstrates how touchscreen input behaves with GameTouchLayer disabled. I press on the top left side of the screen several times and it does not count as a click. Then I enable GameTouchLayer by pressing on the enable toggle on the top right of the screen. This allows the taps to register as regular mouse clicks. Later, I switch to controller and back to touchscreen input to show that GameTouchLayer does not interfere with the game's focus.
 
