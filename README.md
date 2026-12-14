@@ -61,7 +61,7 @@ Games are matched by **process name**, the executable's name without `.exe`. It 
 |---|---|---|
 | Start with Windows | Off | Per-user startup entry; some handheld "full screen" setups may skip it — launching from your own launcher can be more reliable. |
 | Start minimized to the tray | Off | On: the app starts hidden with just the tray icon. Off: a small window appears at launch, which launchers such as Winhanced need in order to detect the app. Closing the window hides it to the tray. |
-| Always on top | On | Keeps the GameTouchLayer and Settings windows above games. The overlay, toggle button and label are always on top regardless. |
+| Always on top | Off | Keeps the GameTouchLayer and Settings windows above applications. The overlay, toggle button, and label are always on top regardless. |
 | Always run as administrator | Off | Turn on if a game runs elevated, or Windows will block the injected input. Restarting requires a UAC prompt, offered on save. |
 | Toggle Enabled hotkey | None | Global hotkey for flipping **Enabled** from anywhere. See [Toggle hotkey](#toggle-hotkey) below. |
 | Overlay opacity | 0% (invisible) | Raise temporarily to see where the overlay is. 0% keeps a tiny minimum alpha (~0.6%) because Windows won't deliver input to a fully transparent window. |

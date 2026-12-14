@@ -72,7 +72,7 @@ sealed class AppSettings
     public bool StartMinimized { get; set; } = false;
 
     /// <summary>Keep the GameTouchLayer window and the Settings window above other windows. On by default.</summary>
-    public bool MainWindowAlwaysOnTop { get; set; } = true;
+    public bool MainWindowAlwaysOnTop { get; set; } = false;
 
     /// <summary>Launch GameTouchLayer when you sign in to Windows.</summary>
     public bool StartWithWindows { get; set; } = false;
