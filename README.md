@@ -42,13 +42,13 @@ The video first demonstrates how touchscreen input behaves with GameTouchLayer d
 <details>
 <summary>Click to view settings details</summary>
 
-Games are matched by **process name** — the executable's name without `.exe`, case-insensitive (e.g. `P5X` for `P5X.exe`). In the **Games** list, type a name and click **Add** (or press Enter), pick from a dropdown of running apps with a window, or remove entries with **Remove selected** / Delete.
+Games are matched by **process name**, the executable's name without `.exe`. It is case-insensitive (e.g. `P5X` for `P5X.exe`). In the **Games** list, type a name and click **Add** (or press Enter), pick from a dropdown of running apps with a window, or remove entries with **Remove selected** / Delete.
 
 **Defaults (all games)** apply to every game unless it has custom settings:
 
 | Setting | Default | Notes |
 |---|---|---|
-| Monitor | The game's current monitor (follows it) | Can be the primary monitor or a specific display (e.g. `DISPLAY1`). The overlay must be on the monitor your touchscreen is mapped to (Control Panel > Tablet PC Settings > Setup) — if touch does nothing, check this first. |
+| Monitor | The game's current monitor (follows it) | Can be the primary monitor or a specific display (e.g. `DISPLAY1`). The overlay must be on the monitor your touchscreen is mapped to. |
 | Tap vs. drag distance | 24 px | How far a finger may wander before a tap becomes a drag. |
 | Right-click / Scroll gestures | Both off | See [touch behavior](#how-it-works). Right-click hold time: 200-2000 ms, default 500; moving past the drag distance cancels it and starts a drag. |
 | Hide mouse cursor over overlay | On | Swaps the system pointer for a blank one while the overlay is up (GameTouchLayer restores it on hide or exit; a killed app restores on next launch). In-game cursors are unaffected. Turn off to see the Windows arrow. |
