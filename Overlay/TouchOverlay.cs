@@ -1,0 +1,235 @@
+using System.ComponentModel;
+using GameTouchLayer.Native;
+using GameTouchLayer.Settings;
+
+namespace GameTouchLayer.Overlay;
+
+/// <summary>
+/// Near-invisible full-screen window that receives touch (WM_POINTER) and replays it as mouse input.
+/// <see cref="GestureEngine"/> decides how touches become clicks, drags, right-clicks and scrolls.
+/// </summary>
+sealed class TouchOverlay : NoActivateWindow
+{
+    const uint PT_TOUCH = 2, PT_PEN = 3, PT_MOUSE = 4;
+
+    readonly GestureEngine _engine = new();
+    bool _passThrough;
+    bool _mouseDownInjected;
+    long _ignoreMouseUntil;
+    readonly Timer _restore = new();
+
+    // A layered window at alpha 0 gets no input, so opacity never goes below ~1/255.
+    const double MinHitTestOpacity = 1.5 / 255;
+
+    public bool TouchActive => _engine.Active;
+
+    /// <summary>Hide the mouse arrow while it is over the overlay. Applies immediately.</summary>
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public bool HideCursor { get; set; } = true;
+
+    /// <summary>Gesture options for the game in front; applies from the next touch.</summary>
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public GestureOptions Gestures
+    {
+        get => _engine.Options;
+        set => _engine.Options = value;
+    }
+
+    public void ApplySettings(AppSettings s) =>
+        Opacity = Math.Max(s.OverlayOpacityPercent / 100.0, MinHitTestOpacity);
+
+    public TouchOverlay()
+    {
+        BackColor = Color.Black;
+        Opacity = MinHitTestOpacity; // layered + hit-testable, effectively invisible
+
+        _engine.Ended += BeginRestore;
+        _restore.Tick += (_, _) =>
+        {
+            _restore.Stop();
+
+            // The mouse-up usually goes to the game, not us, so poll until the button is released.
+            if (_mouseDownInjected)
+            {
+                if (IsMouseButtonDown())
+                {
+                    _restore.Interval = 100;
+                    _restore.Start();
+                    return;
+                }
+                _mouseDownInjected = false;
+            }
+
+            if (!_engine.Active)
+            {
+                SetPassThrough(false);
+                HideStaleCursor();
+            }
+        };
+    }
+
+    // The game owns the cursor after a touch, so re-apply the blank cursors and nudge the pointer 1px to
+    // make Windows send the overlay WM_SETCURSOR. Mouse input is ignored briefly so the nudge is harmless.
+    void HideStaleCursor()
+    {
+        if (!HideCursor)
+        {
+            return;
+        }
+
+        _ignoreMouseUntil = Environment.TickCount64 + 250;
+        CursorHider.Reapply();
+        var p = Cursor.Position;
+        int step = p.X < Bounds.Right - 1 ? 1 : -1;
+        Inject.Move(new Point(p.X + step, p.Y));
+        Inject.Move(p);
+        NativeMethods.SetCursor(IntPtr.Zero);
+    }
+
+    static bool IsMouseButtonDown() =>
+        NativeMethods.IsKeyDown(NativeMethods.VK_LBUTTON) || NativeMethods.IsKeyDown(NativeMethods.VK_RBUTTON);
+
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        if (Visible)
+        {
+            _mouseDownInjected = false; // a press left over from before the overlay was hidden is over
+            SetPassThrough(false);
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _engine.Dispose();
+            _restore.Dispose();
+        }
+        base.Dispose(disposing);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        switch (m.Msg)
+        {
+            case NativeMethods.WM_DPICHANGED:
+                // Keep the exact pixel bounds we set; there is nothing to rescale.
+                m.Result = IntPtr.Zero;
+                return;
+
+            case NativeMethods.WM_SETCURSOR:
+                if (HideCursor)
+                {
+                    // Hide the arrow while idle so we don't override the game's hidden cursor.
+                    NativeMethods.SetCursor(IntPtr.Zero);
+                    m.Result = (IntPtr)1;
+                    return;
+                }
+                break; // otherwise leave it to Windows (normal arrow)
+
+            case NativeMethods.WM_POINTERDOWN:
+            case NativeMethods.WM_POINTERUPDATE:
+            case NativeMethods.WM_POINTERUP:
+            case NativeMethods.WM_POINTERCAPTURECHANGED:
+                // Not passed to DefWindowProc, so Windows doesn't also turn the touch into a mouse event.
+                HandlePointer(m.Msg, (int)(m.WParam.ToInt64() & 0xFFFF));
+                m.Result = IntPtr.Zero;
+                return;
+        }
+        base.WndProc(ref m);
+    }
+
+    void HandlePointer(int msg, int id)
+    {
+        if (msg == NativeMethods.WM_POINTERCAPTURECHANGED)
+        {
+            _engine.Cancel(id);
+            return;
+        }
+
+        if (!NativeMethods.GetPointerInfo((uint)id, out var pi))
+        {
+            return;
+        }
+
+        var pt = new Point(pi.ptPixelLocation.X, pi.ptPixelLocation.Y);
+
+        if (pi.pointerType == PT_MOUSE)
+        {
+            OnMouse(msg, pt);
+            return;
+        }
+
+        if (pi.pointerType != PT_TOUCH && pi.pointerType != PT_PEN)
+        {
+            return;
+        }
+
+        switch (msg)
+        {
+            case NativeMethods.WM_POINTERDOWN:
+                _restore.Stop();
+                SetPassThrough(true); // let the injected click reach the game under us
+                _engine.Down(id, pt);
+                break;
+
+            case NativeMethods.WM_POINTERUPDATE:
+                _engine.Update(id, pt);
+                break;
+
+            case NativeMethods.WM_POINTERUP:
+                _engine.Up(id, pt);
+                break;
+        }
+    }
+
+    // After a touch ends, briefly keep the overlay click-through, then make it opaque to input again.
+    void BeginRestore()
+    {
+        _restore.Interval = 30;
+        _restore.Start();
+    }
+
+    // A real mouse landed on the overlay: step aside so the mouse keeps working.
+    void OnMouse(int msg, Point pt)
+    {
+        if (Environment.TickCount64 < _ignoreMouseUntil)
+        {
+            return; // our own cursor refresh, not a real mouse
+        }
+
+        bool wasOpaque = !_passThrough;
+        SetPassThrough(true);
+        _restore.Interval = 1000;
+        _restore.Stop();
+        _restore.Start();
+
+        if (msg == NativeMethods.WM_POINTERDOWN && wasOpaque)
+        {
+            Inject.Move(pt);
+            Inject.LeftDown(pt);
+            _mouseDownInjected = true;
+        }
+        else if (msg == NativeMethods.WM_POINTERUP && _mouseDownInjected)
+        {
+            Inject.LeftUp(pt);
+            _mouseDownInjected = false;
+        }
+    }
+
+    void SetPassThrough(bool on)
+    {
+        if (!IsHandleCreated || _passThrough == on)
+        {
+            return;
+        }
+
+        int ex = NativeMethods.GetWindowLong(Handle, NativeMethods.GWL_EXSTYLE);
+        ex = on ? ex | NativeMethods.WS_EX_TRANSPARENT : ex & ~NativeMethods.WS_EX_TRANSPARENT;
+        NativeMethods.SetWindowLong(Handle, NativeMethods.GWL_EXSTYLE, ex);
+        _passThrough = on;
+    }
+}

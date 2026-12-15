@@ -1,0 +1,162 @@
+using System.Runtime.InteropServices;
+
+namespace GameTouchLayer.Native;
+
+/// <summary>
+/// Low-level keyboard hook. While <see cref="Active"/> is on, every key is swallowed so system shortcuts
+/// can't fire while listening; key-downs go to <see cref="KeyDown"/>. Ctrl+Alt+Del can't be blocked.
+/// </summary>
+sealed class KeyboardHook : IDisposable
+{
+    readonly NativeMethods.LowLevelKeyboardProc _proc; // kept alive so the callback isn't garbage-collected
+    readonly IntPtr _hook;
+    bool _active;
+
+    // Tracked here: swallowed keys never reach Windows, so GetAsyncKeyState can't be trusted.
+    HotkeyModifiers _heldMods;
+
+    // Modifiers held before listening began; their key-ups must reach Windows or they'd stay stuck.
+    HotkeyModifiers _seededMods;
+
+    // Key that ended the last capture; its repeats and key-up are swallowed so no half keypress leaks out.
+    uint _capturedKey;
+
+    public KeyboardHook()
+    {
+        _proc = Callback;
+        _hook = NativeMethods.SetWindowsHookEx(NativeMethods.WH_KEYBOARD_LL, _proc, IntPtr.Zero, 0);
+    }
+
+    /// <summary>True when the hook was successfully installed; without it, nothing is blocked or reported.</summary>
+    public bool Installed => _hook != IntPtr.Zero;
+
+    /// <summary>Fires for each non-modifier key-down while <see cref="Active"/> is on. The key has already been swallowed.</summary>
+    public event Action<Keys, HotkeyModifiers>? KeyDown;
+
+    /// <summary>When on, keyboard input is blocked system-wide until it is turned off again.</summary>
+    public bool Active
+    {
+        get => _active;
+        set
+        {
+            _active = value;
+            if (value)
+            {
+                _capturedKey = 0;
+            }
+
+            _heldMods = _seededMods = value ? SeedHeldModifiers() : HotkeyModifiers.None;
+        }
+    }
+
+    // Generic and left/right codes: physical presses report the latter, injected input may use the former.
+    static bool IsModifier(uint vk) =>
+        vk is NativeMethods.VK_SHIFT or NativeMethods.VK_LSHIFT or NativeMethods.VK_RSHIFT
+           or NativeMethods.VK_CONTROL or NativeMethods.VK_LCONTROL or NativeMethods.VK_RCONTROL
+           or NativeMethods.VK_MENU or NativeMethods.VK_LMENU or NativeMethods.VK_RMENU
+           or NativeMethods.VK_LWIN or NativeMethods.VK_RWIN;
+
+    // The hook is off here, so the async state is accurate.
+    static HotkeyModifiers SeedHeldModifiers()
+    {
+        var mods = HotkeyModifiers.None;
+        if (NativeMethods.IsKeyDown(NativeMethods.VK_CONTROL))
+        {
+            mods |= HotkeyModifiers.Control;
+        }
+
+        if (NativeMethods.IsKeyDown(NativeMethods.VK_MENU))
+        {
+            mods |= HotkeyModifiers.Alt;
+        }
+
+        if (NativeMethods.IsKeyDown(NativeMethods.VK_SHIFT))
+        {
+            mods |= HotkeyModifiers.Shift;
+        }
+
+        if (NativeMethods.IsKeyDown(NativeMethods.VK_LWIN) || NativeMethods.IsKeyDown(NativeMethods.VK_RWIN))
+        {
+            mods |= HotkeyModifiers.Win;
+        }
+
+        return mods;
+    }
+
+    static HotkeyModifiers FlagOf(uint vk) => vk switch
+    {
+        NativeMethods.VK_SHIFT or NativeMethods.VK_LSHIFT or NativeMethods.VK_RSHIFT => HotkeyModifiers.Shift,
+        NativeMethods.VK_CONTROL or NativeMethods.VK_LCONTROL or NativeMethods.VK_RCONTROL => HotkeyModifiers.Control,
+        NativeMethods.VK_MENU or NativeMethods.VK_LMENU or NativeMethods.VK_RMENU => HotkeyModifiers.Alt,
+        NativeMethods.VK_LWIN or NativeMethods.VK_RWIN => HotkeyModifiers.Win,
+        _ => HotkeyModifiers.None,
+    };
+
+    IntPtr Callback(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        if (nCode < 0)
+        {
+            return NativeMethods.CallNextHookEx(_hook, nCode, wParam, lParam);
+        }
+
+        var info = Marshal.PtrToStructure<NativeMethods.KBDLLHOOKSTRUCT>(lParam);
+        int msg = wParam.ToInt32();
+        bool down = msg is NativeMethods.WM_KEYDOWN or NativeMethods.WM_SYSKEYDOWN;
+
+        // Recording just ended on this key: keep swallowing its auto-repeats and its key-up.
+        if (_capturedKey != 0 && info.vkCode == _capturedKey)
+        {
+            if (!down)
+            {
+                _capturedKey = 0;
+            }
+
+            return new IntPtr(1);
+        }
+
+        if (!_active)
+        {
+            return NativeMethods.CallNextHookEx(_hook, nCode, wParam, lParam);
+        }
+
+        if (IsModifier(info.vkCode))
+        {
+            var flag = FlagOf(info.vkCode);
+            if (down)
+            {
+                _heldMods |= flag;
+            }
+            else
+            {
+                _heldMods &= ~flag;
+                if ((_seededMods & flag) != 0)
+                {
+                    // Held before listening began, so Windows saw it go down: let it see it go up.
+                    _seededMods &= ~flag;
+                    return NativeMethods.CallNextHookEx(_hook, nCode, wParam, lParam);
+                }
+            }
+        }
+        else if (down)
+        {
+            _capturedKey = info.vkCode; // set before the event: the handler turns Active off
+            try
+            {
+                KeyDown?.Invoke((Keys)(int)info.vkCode, _heldMods);
+            }
+            catch
+            {
+                // An exception must never escape into the native hook chain (it would take the process down).
+            }
+        }
+        return new IntPtr(1);
+    }
+
+    public void Dispose()
+    {
+        if (_hook != IntPtr.Zero)
+        {
+            NativeMethods.UnhookWindowsHookEx(_hook);
+        }
+    }
+}
